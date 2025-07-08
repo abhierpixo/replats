@@ -38,21 +38,21 @@ export default function Features() {
   return (
     <section className="mb-12" id="features">
       <div className="text-center mb-12">
-        <h2 className="text-3xl font-bold text-gray-900 mb-4">Powerful Analysis Features</h2>
-        <p className="text-gray-600 max-w-2xl mx-auto">
+        <h2 className="text-3xl font-bold text-foreground mb-4">Powerful Analysis Features</h2>
+        <p className="text-muted-foreground max-w-2xl mx-auto">
           Our AI-powered engine analyzes every aspect of your resume to help you stand out from the competition.
         </p>
       </div>
 
       <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
         {features.map((feature, index) => (
-          <Card key={index} className="border border-gray-200 hover:shadow-lg transition-shadow">
+          <Card key={index} className="bg-card border-border hover:shadow-lg transition-all duration-300 group">
             <CardContent className="p-6">
-              <div className="w-12 h-12 bg-gray-100 rounded-lg flex items-center justify-center mb-4">
+              <div className="w-12 h-12 bg-muted rounded-lg flex items-center justify-center mb-4 group-hover:scale-110 transition-transform duration-300">
                 {feature.icon}
               </div>
-              <h3 className="text-xl font-semibold text-gray-900 mb-3">{feature.title}</h3>
-              <p className="text-gray-600">{feature.description}</p>
+              <h3 className="text-xl font-semibold text-card-foreground mb-3">{feature.title}</h3>
+              <p className="text-muted-foreground">{feature.description}</p>
             </CardContent>
           </Card>
         ))}

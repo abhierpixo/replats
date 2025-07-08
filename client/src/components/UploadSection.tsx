@@ -107,15 +107,15 @@ export default function UploadSection({ onUploadSuccess }: UploadSectionProps) {
       <Card className="shadow-lg">
         <CardContent className="p-8">
           <div className="text-center mb-8">
-            <h2 className="text-3xl font-bold text-gray-900 mb-4">Upload Your Resume</h2>
-            <p className="text-gray-600">Support for PDF, DOCX, and TXT formats. Get instant analysis in seconds.</p>
+            <h2 className="text-3xl font-bold text-foreground mb-4">Upload Your Resume</h2>
+            <p className="text-muted-foreground">Support for PDF, DOCX, and TXT formats. Get instant analysis in seconds.</p>
           </div>
 
           <div
             {...getRootProps()}
             className={`
               border-2 border-dashed rounded-xl p-12 text-center cursor-pointer transition-all
-              ${isDragActive ? 'border-primary bg-primary/5' : 'border-gray-300 bg-gray-50 hover:bg-gray-100'}
+              ${isDragActive ? 'border-primary bg-primary/5' : 'border-border bg-muted/30 hover:bg-muted/50'}
               ${isUploading ? 'pointer-events-none opacity-50' : ''}
             `}
           >
@@ -123,18 +123,18 @@ export default function UploadSection({ onUploadSuccess }: UploadSectionProps) {
             <div className="mx-auto w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mb-4">
               <Upload className="w-8 h-8 text-primary" />
             </div>
-            <h3 className="text-xl font-semibold text-gray-900 mb-2">
+            <h3 className="text-xl font-semibold text-foreground mb-2">
               {isDragActive ? "Drop your resume here" : "Drop your resume here"}
             </h3>
-            <p className="text-gray-600 mb-4">or click to browse files</p>
+            <p className="text-muted-foreground mb-4">or click to browse files</p>
             <Button 
               type="button"
-              className="bg-primary text-white hover:bg-primary/90"
+              className="bg-primary text-primary-foreground hover:bg-primary/90"
               disabled={isUploading}
             >
               {isUploading ? "Uploading..." : "Choose File"}
             </Button>
-            <p className="text-sm text-gray-500 mt-4">Maximum file size: 10MB</p>
+            <p className="text-sm text-muted-foreground mt-4">Maximum file size: 10MB</p>
           </div>
 
           {isUploading && (

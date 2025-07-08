@@ -109,3 +109,26 @@ Preferred communication style: Simple, everyday language.
 - `npm run check`: TypeScript type checking
 
 The application follows a monorepo structure with shared types and schemas, enabling type safety across the full stack while maintaining clear separation between client and server concerns.
+
+## Theme System
+
+### Dark/Light Mode Implementation
+- **Theme Provider**: Context-based theme management with localStorage persistence
+- **System Theme Detection**: Automatic detection of user's OS preference
+- **Smooth Transitions**: CSS transitions for seamless theme switching
+- **Theme Toggle**: Dropdown component with Light, Dark, and System options
+- **CSS Variables**: Complete color system using HSL values for both themes
+- **Component Integration**: All UI components updated with semantic color tokens
+
+### Color System
+- Uses CSS custom properties with HSL values for precise color control
+- Semantic naming convention (primary, secondary, muted, accent, etc.)
+- Dark mode optimized with proper contrast ratios
+- Consistent hover states and transitions across all components
+
+### Recent Updates (December 2024)
+- ✓ Implemented comprehensive dark/light theme system
+- ✓ Added ThemeProvider with localStorage persistence
+- ✓ Updated all UI components with semantic color tokens
+- ✓ Enhanced visual design with better spacing and transitions
+- ✓ Added theme toggle with system preference detection
