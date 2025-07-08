@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useLocation } from "wouter";
 import Header from "@/components/Header";
 import Hero from "@/components/Hero";
@@ -15,6 +15,9 @@ export default function Home() {
   const [showPayment, setShowPayment] = useState(false);
   const [location] = useLocation();
   const { toast } = useToast();
+  
+  // Refs for scrolling to sections
+  const analysisRef = useRef<HTMLDivElement>(null);
 
   // Handle payment success from URL parameters
   useEffect(() => {
@@ -33,11 +36,28 @@ export default function Home() {
       window.history.replaceState({}, '', window.location.pathname);
       // Invalidate and refetch analysis data to get updated payment status
       queryClient.invalidateQueries({ queryKey: [`/api/analysis/${resumeId}`] });
+      
+      // Auto-scroll to analysis section after payment success
+      setTimeout(() => {
+        analysisRef.current?.scrollIntoView({ 
+          behavior: 'smooth',
+          block: 'start'
+        });
+      }, 1000); // Longer delay to allow cache refresh
     }
   }, [location, toast]);
 
   const handleUploadSuccess = (resumeId: number) => {
     setCurrentResumeId(resumeId);
+    setShowPayment(false);
+    
+    // Auto-scroll to analysis section after upload
+    setTimeout(() => {
+      analysisRef.current?.scrollIntoView({ 
+        behavior: 'smooth',
+        block: 'start'
+      });
+    }, 500);
   };
 
   const handlePaymentRequired = () => {
@@ -57,10 +77,12 @@ export default function Home() {
         <UploadSection onUploadSuccess={handleUploadSuccess} />
         
         {currentResumeId && (
-          <AnalysisResults 
-            resumeId={currentResumeId} 
-            onPaymentRequired={handlePaymentRequired}
-          />
+          <div ref={analysisRef}>
+            <AnalysisResults 
+              resumeId={currentResumeId} 
+              onPaymentRequired={handlePaymentRequired}
+            />
+          </div>
         )}
         
         {showPayment && currentResumeId && (
