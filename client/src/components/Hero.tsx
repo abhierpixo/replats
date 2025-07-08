@@ -78,17 +78,21 @@ export default function Hero() {
             <Button 
               onClick={scrollToUpload}
               size="lg"
-              className="bg-white text-slate-900 px-8 py-4 text-lg font-semibold hover:bg-white/90 hover:scale-105 shadow-2xl transition-all duration-300 group"
+              className="relative bg-gradient-to-r from-emerald-500 to-blue-600 hover:from-emerald-600 hover:to-blue-700 text-white px-10 py-5 text-lg font-bold rounded-2xl shadow-2xl hover:shadow-emerald-500/25 hover:scale-105 transform transition-all duration-300 group overflow-hidden"
             >
-              Start Free Analysis
-              <ArrowRight className="w-5 h-5 ml-2 group-hover:translate-x-1 transition-transform" />
+              <div className="absolute inset-0 bg-gradient-to-r from-white/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+              <span className="relative flex items-center">
+                Start Free Analysis
+                <ArrowRight className="w-5 h-5 ml-2 group-hover:translate-x-1 transition-transform duration-300" />
+              </span>
             </Button>
             <Button 
               variant="outline"
               size="lg"
-              className="border-2 border-white/30 text-white px-8 py-4 text-lg font-semibold hover:bg-white/10 hover:border-white/50 backdrop-blur-sm transition-all duration-300"
+              className="relative border-2 border-white/60 text-white bg-white/10 backdrop-blur-md px-10 py-5 text-lg font-bold rounded-2xl hover:bg-white/20 hover:border-white/80 hover:scale-105 shadow-xl transition-all duration-300 group"
             >
-              View Sample Report
+              <span className="relative text-white">View Sample Report</span>
+              <div className="absolute inset-0 bg-gradient-to-r from-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 rounded-2xl"></div>
             </Button>
           </div>
 
