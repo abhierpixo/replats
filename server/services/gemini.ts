@@ -276,6 +276,55 @@ export async function analyzeCareerImpact(text: string): Promise<CareerImpactAna
   }
 }
 
+export async function generateImprovedResume(
+  originalText: string,
+  grammarAnalysis: GrammarAnalysis,
+  formattingAnalysis: FormattingAnalysis,
+  atsAnalysis: ATSAnalysis,
+  careerImpactAnalysis: CareerImpactAnalysis
+): Promise<string> {
+  const prompt = `You are a professional resume writer. Given the original resume text and analysis results, rewrite the resume to fix all identified issues while maintaining the person's authentic experience and achievements.
+
+ORIGINAL RESUME:
+${originalText}
+
+ANALYSIS RESULTS:
+- Grammar Issues: ${grammarAnalysis.issues.length} found
+- Formatting Issues: ${formattingAnalysis.issues.length} found  
+- ATS Issues: Low keyword optimization (${atsAnalysis.score}/100)
+- Career Impact Issues: ${careerImpactAnalysis.issues.length} found
+
+KEY IMPROVEMENTS TO MAKE:
+1. Fix all grammar and spelling errors
+2. Improve formatting consistency and structure
+3. Add relevant industry keywords naturally
+4. Quantify achievements with specific metrics
+5. Use stronger action verbs
+6. Improve overall readability and flow
+
+REQUIREMENTS:
+- Keep all original factual information (dates, companies, roles, education)
+- Maintain professional tone
+- Add suggested keywords: ${atsAnalysis.suggestedKeywords.join(', ')}
+- Quantify achievements where possible
+- Use consistent formatting
+- Make it ATS-friendly
+
+Return ONLY the improved resume text, no explanations or comments.`;
+
+  try {
+    const response = await ai.models.generateContent({
+      model: "gemini-2.5-pro",
+      contents: prompt,
+    });
+
+    return response.text || originalText;
+  } catch (error) {
+    console.error("Error generating improved resume:", error);
+    throw new Error(`Failed to generate improved resume: ${error}`);
+  }
+}
+
 export async function generateRecommendations(
   grammarAnalysis: GrammarAnalysis,
   formattingAnalysis: FormattingAnalysis,

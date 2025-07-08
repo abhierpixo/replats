@@ -5,7 +5,7 @@ import multer from "multer";
 // import Stripe from "stripe";
 import { storage } from "./storage";
 import { parseFile, validateFileType, validateFileSize } from "./services/fileParser";
-import { performCompleteAnalysis } from "./services/analysisEngine";
+import { performCompleteAnalysis, generateImprovedResumeForId } from "./services/analysisEngine";
 import { insertResumeSchema, insertPaymentSchema } from "@shared/schema";
 
 // STRIPE TEMPORARILY COMMENTED OUT - TO BE COMPLETED TOMORROW
@@ -249,6 +249,35 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
     } catch (error: any) {
       res.status(500).json({ message: "Failed to fetch resume" });
+    }
+  });
+
+  // Generate improved resume endpoint
+  app.post("/api/generate-improved-resume/:resumeId", async (req, res) => {
+    try {
+      const resumeId = parseInt(req.params.resumeId);
+      
+      if (!resumeId) {
+        return res.status(400).json({ message: "Invalid resume ID" });
+      }
+      
+      // Check if payment is completed for this resume
+      const payment = await storage.getPayment(resumeId);
+      if (!payment || payment.status !== "succeeded") {
+        return res.status(403).json({ message: "Payment required to generate improved resume" });
+      }
+      
+      const improvedText = await generateImprovedResumeForId(resumeId);
+      
+      res.json({ 
+        success: true,
+        improvedText,
+        resumeId 
+      });
+      
+    } catch (error: any) {
+      console.error("Generate improved resume error:", error);
+      res.status(500).json({ message: error.message || "Failed to generate improved resume" });
     }
   });
 

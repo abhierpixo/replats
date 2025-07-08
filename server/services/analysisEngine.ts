@@ -3,7 +3,8 @@ import {
   analyzeFormatting, 
   analyzeATS, 
   analyzeCareerImpact, 
-  generateRecommendations 
+  generateRecommendations,
+  generateImprovedResume 
 } from './gemini';
 import { storage } from '../storage';
 import type { InsertAnalysisResult } from '@shared/schema';
@@ -135,4 +136,51 @@ export function generateAnalysisSummary(analysis: InsertAnalysisResult): {
   priorities.push(...highPriorityRecs.map(rec => rec.suggestion));
   
   return { strengths, weaknesses, priorities };
+}
+
+export async function generateImprovedResumeForId(resumeId: number): Promise<string> {
+  try {
+    console.log(`Generating improved resume for ${resumeId}`);
+    
+    // Get the original resume and analysis
+    const resume = await storage.getResume(resumeId);
+    if (!resume) {
+      throw new Error("Resume not found");
+    }
+    
+    const analysis = await storage.getAnalysisResult(resumeId);
+    if (!analysis) {
+      throw new Error("Analysis not found - please analyze the resume first");
+    }
+    
+    // Generate improved version using AI
+    const improvedText = await generateImprovedResume(
+      resume.content,
+      {
+        score: analysis.grammarScore,
+        issues: analysis.grammarIssues || []
+      },
+      {
+        score: analysis.formattingScore,
+        issues: analysis.formattingIssues || []
+      },
+      {
+        score: analysis.atsScore,
+        keywordMatchRate: analysis.keywordMatchRate || 0,
+        issues: analysis.atsIssues || [],
+        suggestedKeywords: analysis.suggestedKeywords || []
+      },
+      {
+        score: analysis.careerImpactScore,
+        issues: analysis.careerImpactIssues || []
+      }
+    );
+    
+    console.log(`Improved resume generated for ${resumeId}, length: ${improvedText.length}`);
+    return improvedText;
+    
+  } catch (error) {
+    console.error(`Failed to generate improved resume for ${resumeId}:`, error);
+    throw error;
+  }
 }

@@ -1,10 +1,12 @@
 import { useState, useEffect } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { CheckCircle, AlertTriangle, XCircle, TrendingUp, Loader2, Target, Zap, FileText, BrainCircuit, Star, ArrowRight, Lightbulb } from "lucide-react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { CheckCircle, AlertTriangle, XCircle, TrendingUp, Loader2, Target, Zap, FileText, BrainCircuit, Star, ArrowRight, Lightbulb, Download, Sparkles } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
 
 interface AnalysisResultsProps {
   resumeId: number;
@@ -13,6 +15,8 @@ interface AnalysisResultsProps {
 
 export default function AnalysisResults({ resumeId, onPaymentRequired }: AnalysisResultsProps) {
   const [pollingEnabled, setPollingEnabled] = useState(true);
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: [`/api/analysis/${resumeId}`],
@@ -25,6 +29,38 @@ export default function AnalysisResults({ resumeId, onPaymentRequired }: Analysi
       setPollingEnabled(false);
     }
   }, [data?.status]);
+
+  // Mutation for generating improved resume
+  const generateImprovedResume = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest("POST", `/api/generate-improved-resume/${resumeId}`);
+      return response.json();
+    },
+    onSuccess: (data) => {
+      // Create a downloadable file
+      const blob = new Blob([data.improvedText], { type: 'text/plain' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `improved-resume-${resumeId}.txt`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      
+      toast({
+        title: "Success!",
+        description: "Your improved resume has been downloaded",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Generation Failed",
+        description: error.message || "Failed to generate improved resume",
+        variant: "destructive",
+      });
+    }
+  });
 
   if (isLoading && !data) {
     return (
@@ -214,6 +250,44 @@ export default function AnalysisResults({ resumeId, onPaymentRequired }: Analysi
           ) : (
             /* Detailed Analysis - Only show if paid */
             <div className="space-y-8">
+              {/* Generate Improved Resume Section */}
+              <div className="text-center">
+                <Card className="bg-gradient-to-br from-emerald-50 to-teal-50 border-2 border-emerald-200">
+                  <CardContent className="p-6">
+                    <div className="flex flex-col items-center space-y-4">
+                      <div className="w-16 h-16 bg-gradient-to-br from-emerald-400 to-teal-500 rounded-2xl flex items-center justify-center">
+                        <Sparkles className="w-8 h-8 text-white" />
+                      </div>
+                      <div className="text-center">
+                        <h3 className="text-xl font-bold text-gray-900 mb-2">AI-Powered Resume Improvement</h3>
+                        <p className="text-gray-600 max-w-lg">
+                          Get an automatically improved version of your resume with all issues fixed, 
+                          keywords optimized, and achievements quantified.
+                        </p>
+                      </div>
+                      <Button 
+                        onClick={() => generateImprovedResume.mutate()}
+                        disabled={generateImprovedResume.isPending}
+                        className="bg-emerald-600 hover:bg-emerald-700 text-white px-8 py-3 text-lg font-semibold"
+                        size="lg"
+                      >
+                        {generateImprovedResume.isPending ? (
+                          <>
+                            <Loader2 className="w-5 h-5 mr-2 animate-spin" />
+                            Generating Improved Resume...
+                          </>
+                        ) : (
+                          <>
+                            <Download className="w-5 h-5 mr-2" />
+                            Generate & Download Improved Resume
+                          </>
+                        )}
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+
               {/* Priority Recommendations Section */}
               {analysis.recommendations && analysis.recommendations.length > 0 && (
                 <div>
