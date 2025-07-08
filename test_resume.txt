@@ -1,0 +1,35 @@
+John Smith
+Software Engineer
+
+Contact Information:
+Email: john.smith@email.com
+Phone: (555) 123-4567
+LinkedIn: linkedin.com/in/johnsmith
+
+Experience:
+Senior Software Engineer | TechCorp Inc. | 2020 - Present
+- Developed web applications using React and Node.js
+- Improved application performance by 30%
+- Led a team of 3 developers on major project
+
+Software Developer | StartupXYZ | 2018 - 2020
+- Built REST APIs using Python and Django
+- Implemented automated testing that reduced bugs by 25%
+- Collaborated with design team on user interface improvements
+
+Education:
+Bachelor of Science in Computer Science
+State University | 2014 - 2018
+GPA: 3.7/4.0
+
+Skills:
+- Programming: JavaScript, Python, React, Node.js, Django
+- Databases: MySQL, PostgreSQL, MongoDB
+- Tools: Git, Docker, AWS, Jenkins
+- Methodologies: Agile, Scrum, Test-Driven Development
+
+Projects:
+E-commerce Platform
+- Built full-stack web application with React frontend and Node.js backend
+- Integrated Stripe payment processing
+- Deployed on AWS with automated CI/CD pipeline

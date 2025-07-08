@@ -118,17 +118,21 @@ export class MemStorage implements IStorage {
   async createAnalysisResult(result: InsertAnalysisResult): Promise<AnalysisResult> {
     const id = this.currentAnalysisId++;
     const analysis: AnalysisResult = { 
-      ...result, 
       id,
-      createdAt: new Date(),
-      // Ensure arrays are properly initialized with proper typing
-      grammarIssues: Array.isArray(result.grammarIssues) ? result.grammarIssues : [],
-      formattingIssues: Array.isArray(result.formattingIssues) ? result.formattingIssues : [],
-      atsIssues: Array.isArray(result.atsIssues) ? result.atsIssues : [],
-      careerImpactIssues: Array.isArray(result.careerImpactIssues) ? result.careerImpactIssues : [],
-      recommendations: Array.isArray(result.recommendations) ? result.recommendations : [],
-      suggestedKeywords: Array.isArray(result.suggestedKeywords) ? result.suggestedKeywords : [],
-      keywordMatchRate: result.keywordMatchRate || 0
+      resumeId: result.resumeId,
+      overallScore: result.overallScore,
+      grammarScore: result.grammarScore,
+      formattingScore: result.formattingScore,
+      atsScore: result.atsScore,
+      careerImpactScore: result.careerImpactScore,
+      keywordMatchRate: result.keywordMatchRate || 0,
+      grammarIssues: (result.grammarIssues as any) || [],
+      formattingIssues: (result.formattingIssues as any) || [],
+      atsIssues: (result.atsIssues as any) || [],
+      careerImpactIssues: (result.careerImpactIssues as any) || [],
+      recommendations: (result.recommendations as any) || [],
+      suggestedKeywords: (result.suggestedKeywords as any) || [],
+      createdAt: new Date()
     };
     this.analysisResults.set(id, analysis);
     return analysis;
@@ -143,9 +147,12 @@ export class MemStorage implements IStorage {
   async createPayment(insertPayment: InsertPayment): Promise<Payment> {
     const id = this.currentPaymentId++;
     const payment: Payment = { 
-      ...insertPayment, 
       id,
+      resumeId: insertPayment.resumeId,
       userId: insertPayment.userId || null,
+      stripePaymentIntentId: insertPayment.stripePaymentIntentId,
+      amount: insertPayment.amount,
+      status: insertPayment.status,
       createdAt: new Date()
     };
     this.payments.set(id, payment);
