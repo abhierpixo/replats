@@ -60,13 +60,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Start analysis in background
       setTimeout(async () => {
         try {
+          console.log(`Starting analysis for resume ${resume.id}...`);
           await storage.updateResumeStatus(resume.id, "analyzing");
           
+          console.log(`Performing complete analysis for resume ${resume.id}...`);
           const analysisResult = await performCompleteAnalysis(resume.id, parsedContent.text);
+          console.log(`Analysis completed for resume ${resume.id}, saving results...`);
+          
           await storage.createAnalysisResult(analysisResult);
           await storage.updateResumeStatus(resume.id, "completed");
+          console.log(`Analysis fully completed for resume ${resume.id}`);
         } catch (error) {
-          console.error("Analysis failed:", error);
+          console.error(`Analysis failed for resume ${resume.id}:`, error);
           await storage.updateResumeStatus(resume.id, "failed");
         }
       }, 1000);
