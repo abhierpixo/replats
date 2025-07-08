@@ -1,0 +1,111 @@
+# Resume Review Pro
+
+## Overview
+
+Resume Review Pro is a comprehensive AI-powered resume analysis application built with React frontend and Express.js backend. The application allows users to upload resumes in various formats (PDF, DOCX, TXT), performs detailed analysis using AI services, and provides comprehensive feedback reports with payment integration via Stripe.
+
+## User Preferences
+
+Preferred communication style: Simple, everyday language.
+
+## System Architecture
+
+### Frontend Architecture
+- **Framework**: React with TypeScript
+- **Build Tool**: Vite for fast development and optimized builds
+- **UI Framework**: shadcn/ui components built on Radix UI primitives
+- **Styling**: Tailwind CSS with CSS custom properties for theming
+- **State Management**: TanStack React Query for server state management
+- **Routing**: Wouter for lightweight client-side routing
+- **Payment Integration**: Stripe React components for secure payment processing
+
+### Backend Architecture
+- **Runtime**: Node.js with Express.js framework
+- **Language**: TypeScript with ES modules
+- **File Processing**: Multer for file uploads with memory storage
+- **AI Integration**: OpenAI API for resume analysis (grammar, formatting, ATS, career impact)
+- **Payment Processing**: Stripe API for subscription and one-time payments
+- **Database**: Drizzle ORM with PostgreSQL (Neon serverless)
+
+## Key Components
+
+### File Upload & Processing
+- Supports PDF, DOCX, and TXT file formats
+- File validation for size (10MB limit) and type checking
+- Text extraction and parsing capabilities
+- OCR support for image-based content using Tesseract.js
+
+### Analysis Engine
+- **Grammar Analysis**: AI-powered grammar and spelling checks
+- **Formatting Analysis**: Consistency and presentation evaluation
+- **ATS Compatibility**: Keyword optimization and tracking system compatibility
+- **Career Impact Scoring**: Achievement effectiveness measurement
+- **Recommendation Generation**: Actionable improvement suggestions
+
+### Payment System
+- Stripe integration for secure payment processing
+- Multiple pricing tiers (single analysis, monthly/yearly subscriptions)
+- Payment status tracking and verification
+- Customer and subscription management
+
+### Data Storage
+- PostgreSQL database with Drizzle ORM
+- Schema includes users, resumes, analysis results, and payments tables
+- In-memory storage fallback for development
+- File content and metadata persistence
+
+## Data Flow
+
+1. **Upload Phase**: User uploads resume → File validation → Text extraction → Database storage
+2. **Analysis Phase**: Text processing → AI analysis (4 components) → Score calculation → Results storage
+3. **Payment Phase**: Payment intent creation → Stripe processing → Access verification
+4. **Report Generation**: Comprehensive analysis compilation → PDF report generation → Download delivery
+
+## External Dependencies
+
+### Core Dependencies
+- **@neondatabase/serverless**: PostgreSQL serverless database connection
+- **drizzle-orm**: Type-safe database ORM
+- **stripe**: Payment processing
+- **openai**: AI-powered analysis
+- **multer**: File upload handling
+- **tesseract.js**: OCR for image text extraction
+
+### UI Dependencies
+- **@radix-ui/**: Comprehensive UI primitive components
+- **@tanstack/react-query**: Server state management
+- **@stripe/react-stripe-js**: Stripe payment components
+- **tailwindcss**: Utility-first CSS framework
+- **lucide-react**: Modern icon library
+
+### Development Dependencies
+- **vite**: Fast build tool and dev server
+- **typescript**: Type safety and development experience
+- **@replit/vite-plugin-***: Replit-specific development enhancements
+
+## Deployment Strategy
+
+### Build Process
+- **Frontend**: Vite builds React app to `dist/public`
+- **Backend**: esbuild bundles Node.js server to `dist/index.js`
+- **Database**: Drizzle migrations in `migrations/` directory
+
+### Environment Configuration
+- `DATABASE_URL`: PostgreSQL connection string (required)
+- `STRIPE_SECRET_KEY`: Server-side Stripe API key
+- `VITE_STRIPE_PUBLIC_KEY`: Client-side Stripe public key
+- `OPENAI_API_KEY`: OpenAI API access key
+
+### Production Setup
+- Node.js server serves both API endpoints and static frontend assets
+- PostgreSQL database with connection pooling
+- Stripe webhook handling for payment events
+- File storage considerations for uploaded resumes
+
+### Development Workflow
+- `npm run dev`: Starts development server with hot reloading
+- `npm run build`: Production build for both frontend and backend
+- `npm run db:push`: Sync database schema with Drizzle
+- `npm run check`: TypeScript type checking
+
+The application follows a monorepo structure with shared types and schemas, enabling type safety across the full stack while maintaining clear separation between client and server concerns.

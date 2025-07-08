@@ -1,0 +1,126 @@
+import { 
+  analyzeGrammar, 
+  analyzeFormatting, 
+  analyzeATS, 
+  analyzeCareerImpact, 
+  generateRecommendations 
+} from './gemini';
+import { storage } from '../storage';
+import type { InsertAnalysisResult } from '@shared/schema';
+
+export interface AnalysisProgress {
+  step: string;
+  progress: number;
+  message: string;
+}
+
+export async function performCompleteAnalysis(
+  resumeId: number, 
+  text: string,
+  onProgress?: (progress: AnalysisProgress) => void
+): Promise<InsertAnalysisResult> {
+  
+  try {
+    // Step 1: Grammar Analysis
+    onProgress?.({ step: 'grammar', progress: 20, message: 'Analyzing grammar and spelling...' });
+    const grammarAnalysis = await analyzeGrammar(text);
+    
+    // Step 2: Formatting Analysis
+    onProgress?.({ step: 'formatting', progress: 40, message: 'Checking formatting consistency...' });
+    const formattingAnalysis = await analyzeFormatting(text);
+    
+    // Step 3: ATS Analysis
+    onProgress?.({ step: 'ats', progress: 60, message: 'Evaluating ATS compatibility...' });
+    const atsAnalysis = await analyzeATS(text);
+    
+    // Step 4: Career Impact Analysis
+    onProgress?.({ step: 'career', progress: 80, message: 'Analyzing career impact...' });
+    const careerImpactAnalysis = await analyzeCareerImpact(text);
+    
+    // Step 5: Generate Recommendations
+    onProgress?.({ step: 'recommendations', progress: 90, message: 'Generating recommendations...' });
+    const recommendations = await generateRecommendations(
+      grammarAnalysis,
+      formattingAnalysis,
+      atsAnalysis,
+      careerImpactAnalysis
+    );
+    
+    // Calculate overall score
+    const overallScore = Math.round(
+      (grammarAnalysis.score + 
+       formattingAnalysis.score + 
+       atsAnalysis.score + 
+       careerImpactAnalysis.score) / 4
+    );
+    
+    // Prepare analysis result
+    const analysisResult: InsertAnalysisResult = {
+      resumeId,
+      overallScore,
+      grammarScore: grammarAnalysis.score,
+      formattingScore: formattingAnalysis.score,
+      atsScore: atsAnalysis.score,
+      careerImpactScore: careerImpactAnalysis.score,
+      grammarIssues: grammarAnalysis.issues,
+      formattingIssues: formattingAnalysis.issues,
+      atsIssues: atsAnalysis.issues,
+      careerImpactIssues: careerImpactAnalysis.issues,
+      recommendations: recommendations.recommendations,
+      keywordMatchRate: atsAnalysis.keywordMatchRate,
+      suggestedKeywords: atsAnalysis.suggestedKeywords,
+    };
+    
+    onProgress?.({ step: 'complete', progress: 100, message: 'Analysis complete!' });
+    
+    return analysisResult;
+    
+  } catch (error) {
+    console.error('Analysis failed:', error);
+    throw new Error(`Analysis failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+}
+
+export function generateAnalysisSummary(analysis: InsertAnalysisResult): {
+  strengths: string[];
+  weaknesses: string[];
+  priorities: string[];
+} {
+  const strengths: string[] = [];
+  const weaknesses: string[] = [];
+  const priorities: string[] = [];
+  
+  // Identify strengths (scores >= 80)
+  if (analysis.grammarScore >= 80) {
+    strengths.push("Excellent grammar and spelling");
+  }
+  if (analysis.formattingScore >= 80) {
+    strengths.push("Professional formatting and structure");
+  }
+  if (analysis.atsScore >= 80) {
+    strengths.push("Strong ATS compatibility");
+  }
+  if (analysis.careerImpactScore >= 80) {
+    strengths.push("Impactful career achievements");
+  }
+  
+  // Identify weaknesses (scores < 60)
+  if (analysis.grammarScore < 60) {
+    weaknesses.push("Grammar and spelling need improvement");
+  }
+  if (analysis.formattingScore < 60) {
+    weaknesses.push("Formatting inconsistencies detected");
+  }
+  if (analysis.atsScore < 60) {
+    weaknesses.push("Poor ATS compatibility");
+  }
+  if (analysis.careerImpactScore < 60) {
+    weaknesses.push("Career achievements lack impact");
+  }
+  
+  // Prioritize improvements based on high-priority recommendations
+  const highPriorityRecs = analysis.recommendations.filter(rec => rec.priority === 'high');
+  priorities.push(...highPriorityRecs.map(rec => rec.suggestion));
+  
+  return { strengths, weaknesses, priorities };
+}
