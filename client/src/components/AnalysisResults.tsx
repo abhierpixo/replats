@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { CheckCircle, AlertTriangle, XCircle, TrendingUp, Loader2 } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
+import { CheckCircle, AlertTriangle, XCircle, TrendingUp, Loader2, Target, Zap, FileText, BrainCircuit, Star, ArrowRight, Lightbulb } from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -113,31 +113,43 @@ export default function AnalysisResults({ resumeId, onPaymentRequired }: Analysi
   const categories = [
     {
       name: "Grammar & Spelling",
+      icon: FileText,
       score: analysis.grammarScore,
-      description: analysis.grammarScore >= 80 ? "Excellent grammar with no major errors" : 
-                   analysis.grammarScore >= 60 ? "Good grammar with minor issues" : "Grammar improvements needed",
-      issues: analysis.grammarIssues || []
+      description: analysis.grammarScore >= 80 ? "Excellent writing quality with professional tone" : 
+                   analysis.grammarScore >= 60 ? "Good writing with minor improvements needed" : "Writing quality needs significant improvement",
+      issues: analysis.grammarIssues || [],
+      color: "bg-blue-50 border-blue-200",
+      iconColor: "text-blue-600"
     },
     {
-      name: "Formatting",
+      name: "Formatting & Structure",
+      icon: Target,
       score: analysis.formattingScore,
-      description: analysis.formattingScore >= 80 ? "Professional formatting and structure" : 
-                   analysis.formattingScore >= 60 ? "Some formatting inconsistencies" : "Formatting needs improvement",
-      issues: analysis.formattingIssues || []
+      description: analysis.formattingScore >= 80 ? "Professional layout with consistent formatting" : 
+                   analysis.formattingScore >= 60 ? "Generally well-formatted with minor inconsistencies" : "Formatting structure needs significant improvement",
+      issues: analysis.formattingIssues || [],
+      color: "bg-green-50 border-green-200",
+      iconColor: "text-green-600"
     },
     {
-      name: "ATS Compatibility",
+      name: "ATS Optimization",
+      icon: BrainCircuit,
       score: analysis.atsScore,
-      description: analysis.atsScore >= 80 ? "Excellent ATS compatibility" : 
-                   analysis.atsScore >= 60 ? "Good ATS compatibility" : "Poor ATS compatibility",
-      issues: analysis.atsIssues || []
+      description: analysis.atsScore >= 80 ? "Excellent keyword optimization for applicant tracking systems" : 
+                   analysis.atsScore >= 60 ? "Good ATS compatibility with room for keyword improvement" : "Critical: Resume may not pass automated screening systems",
+      issues: analysis.atsIssues || [],
+      color: "bg-purple-50 border-purple-200",
+      iconColor: "text-purple-600"
     },
     {
       name: "Career Impact",
+      icon: Zap,
       score: analysis.careerImpactScore,
-      description: analysis.careerImpactScore >= 80 ? "Strong achievement descriptions" : 
-                   analysis.careerImpactScore >= 60 ? "Good career descriptions" : "Career impact needs improvement",
-      issues: analysis.careerImpactIssues || []
+      description: analysis.careerImpactScore >= 80 ? "Strong quantified achievements that demonstrate value" : 
+                   analysis.careerImpactScore >= 60 ? "Good accomplishments with opportunity for more specificity" : "Achievements need quantification and impact clarification",
+      issues: analysis.careerImpactIssues || [],
+      color: "bg-orange-50 border-orange-200",
+      iconColor: "text-orange-600"
     }
   ];
 
@@ -201,79 +213,211 @@ export default function AnalysisResults({ resumeId, onPaymentRequired }: Analysi
             </div>
           ) : (
             /* Detailed Analysis - Only show if paid */
-            <div className="space-y-6">
-              <h3 className="text-xl font-semibold text-gray-900">Detailed Analysis & Suggestions</h3>
-              
-              {categories.map((category, index) => (
-                <Card key={index} className="border">
-                  <CardContent className="p-6">
-                    <div className="flex items-start space-x-3">
-                      <div className="w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center flex-shrink-0 mt-1">
-                        {getScoreIcon(category.score)}
-                      </div>
-                      <div className="flex-1">
-                        <h4 className="font-semibold text-gray-900 mb-2">{category.name}</h4>
-                        
-                        {category.issues.length === 0 ? (
-                          <p className="text-green-600 mb-3">✓ No issues detected</p>
-                        ) : (
-                          <ul className="space-y-2 text-gray-700 mb-4">
-                            {category.issues.slice(0, 3).map((issue, issueIndex) => (
-                              <li key={issueIndex} className="flex items-start space-x-2">
-                                <span className="text-yellow-600 mt-1">•</span>
-                                <span>{issue.message || issue.type}</span>
-                              </li>
-                            ))}
-                          </ul>
-                        )}
-                        
-                        <p className="text-gray-600">{category.description}</p>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-
-              {/* Recommendations */}
+            <div className="space-y-8">
+              {/* Priority Recommendations Section */}
               {analysis.recommendations && analysis.recommendations.length > 0 && (
-                <Card className="border border-primary/20 bg-primary/5">
-                  <CardContent className="p-6">
-                    <h4 className="font-semibold text-gray-900 mb-4 flex items-center">
-                      <TrendingUp className="w-5 h-5 mr-2 text-primary" />
-                      Top Recommendations
-                    </h4>
-                    <div className="space-y-3">
-                      {analysis.recommendations.slice(0, 5).map((rec, index) => (
-                        <div key={index} className="flex items-start space-x-3">
-                          <Badge variant="outline" className="mt-1">
-                            {rec.priority}
-                          </Badge>
-                          <div>
-                            <p className="font-medium text-gray-900">{rec.suggestion}</p>
-                            <p className="text-sm text-gray-600">{rec.impact}</p>
-                          </div>
-                        </div>
-                      ))}
+                <div>
+                  <div className="text-center mb-8">
+                    <div className="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-br from-yellow-400 to-orange-500 rounded-2xl mb-4">
+                      <Lightbulb className="w-8 h-8 text-white" />
                     </div>
-                  </CardContent>
-                </Card>
+                    <h3 className="text-2xl font-bold text-gray-900 mb-2">Priority Action Items</h3>
+                    <p className="text-gray-600 max-w-2xl mx-auto">
+                      Focus on these key improvements to maximize your resume's impact and job search success.
+                    </p>
+                  </div>
+
+                  <div className="grid gap-6">
+                    {analysis.recommendations.slice(0, 6).map((rec, index) => {
+                      const priorityConfig = {
+                        high: { 
+                          bg: "bg-gradient-to-br from-red-50 to-red-100", 
+                          border: "border-red-200", 
+                          badge: "bg-red-500 text-white",
+                          icon: "text-red-600"
+                        },
+                        medium: { 
+                          bg: "bg-gradient-to-br from-yellow-50 to-yellow-100", 
+                          border: "border-yellow-200", 
+                          badge: "bg-yellow-500 text-white",
+                          icon: "text-yellow-600"
+                        },
+                        low: { 
+                          bg: "bg-gradient-to-br from-blue-50 to-blue-100", 
+                          border: "border-blue-200", 
+                          badge: "bg-blue-500 text-white",
+                          icon: "text-blue-600"
+                        }
+                      };
+                      const config = priorityConfig[rec.priority as keyof typeof priorityConfig] || priorityConfig.medium;
+
+                      return (
+                        <Card key={index} className={`${config.bg} ${config.border} border-2 hover:shadow-lg transition-shadow`}>
+                          <CardContent className="p-6">
+                            <div className="flex items-start space-x-4">
+                              <div className="flex-shrink-0">
+                                <div className={`w-12 h-12 rounded-xl bg-white/60 backdrop-blur-sm flex items-center justify-center`}>
+                                  <Star className={`w-6 h-6 ${config.icon}`} />
+                                </div>
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <div className="flex items-center justify-between mb-3">
+                                  <Badge className={`${config.badge} font-semibold uppercase text-xs tracking-wide`}>
+                                    {rec.priority} Priority
+                                  </Badge>
+                                  <span className="text-sm font-medium text-gray-600">#{index + 1}</span>
+                                </div>
+                                <h4 className="text-lg font-semibold text-gray-900 mb-2 leading-tight">
+                                  {rec.suggestion}
+                                </h4>
+                                <p className="text-gray-700 leading-relaxed mb-3">
+                                  {rec.impact}
+                                </p>
+                                <div className="flex items-center text-sm text-gray-600">
+                                  <ArrowRight className="w-4 h-4 mr-1" />
+                                  <span>Expected Impact: Higher interview rate</span>
+                                </div>
+                              </div>
+                            </div>
+                          </CardContent>
+                        </Card>
+                      );
+                    })}
+                  </div>
+                </div>
               )}
 
-              {/* Keywords */}
+              {/* Detailed Category Analysis */}
+              <div>
+                <h3 className="text-2xl font-bold text-gray-900 mb-8 text-center">Detailed Category Analysis</h3>
+                
+                <div className="grid gap-6">
+                  {categories.map((category, index) => {
+                    const IconComponent = category.icon;
+                    return (
+                      <Card key={index} className={`${category.color} border-2 hover:shadow-lg transition-shadow`}>
+                        <CardHeader className="pb-4">
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center space-x-3">
+                              <div className="w-12 h-12 bg-white/80 backdrop-blur-sm rounded-xl flex items-center justify-center">
+                                <IconComponent className={`w-6 h-6 ${category.iconColor}`} />
+                              </div>
+                              <div>
+                                <CardTitle className="text-lg font-semibold text-gray-900">{category.name}</CardTitle>
+                                <p className="text-sm text-gray-600 mt-1">{category.description}</p>
+                              </div>
+                            </div>
+                            <div className="text-right">
+                              <div className={`text-3xl font-bold ${getScoreColor(category.score)}`}>
+                                {category.score}
+                              </div>
+                              <div className="text-sm text-gray-600">out of 100</div>
+                            </div>
+                          </div>
+                        </CardHeader>
+                        <CardContent className="pt-0">
+                          <div className="mb-4">
+                            <Progress value={category.score} className="h-3" />
+                          </div>
+                          
+                          {category.issues.length === 0 ? (
+                            <div className="flex items-center space-x-2 text-green-700 bg-green-100/50 rounded-lg p-3">
+                              <CheckCircle className="w-5 h-5" />
+                              <span className="font-medium">Excellent! No major issues detected in this category.</span>
+                            </div>
+                          ) : (
+                            <div className="space-y-3">
+                              <h5 className="font-semibold text-gray-900 flex items-center">
+                                <AlertTriangle className="w-4 h-4 mr-2 text-yellow-600" />
+                                Areas for Improvement ({category.issues.length} found)
+                              </h5>
+                              <div className="space-y-2">
+                                {category.issues.slice(0, 4).map((issue, issueIndex) => (
+                                  <div key={issueIndex} className="bg-white/60 backdrop-blur-sm rounded-lg p-3 border border-white/40">
+                                    <div className="flex items-start space-x-3">
+                                      <div className="w-6 h-6 bg-yellow-100 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
+                                        <span className="text-yellow-600 text-xs font-bold">{issueIndex + 1}</span>
+                                      </div>
+                                      <div className="flex-1">
+                                        <p className="text-gray-800 leading-relaxed">
+                                          {issue.message || issue.type}
+                                        </p>
+                                        {issue.suggestion && (
+                                          <p className="text-gray-600 text-sm mt-1">
+                                            <strong>Suggestion:</strong> {issue.suggestion}
+                                          </p>
+                                        )}
+                                      </div>
+                                    </div>
+                                  </div>
+                                ))}
+                                {category.issues.length > 4 && (
+                                  <p className="text-sm text-gray-600 text-center py-2">
+                                    +{category.issues.length - 4} more issues found in detailed report
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+                          )}
+                        </CardContent>
+                      </Card>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Keywords Optimization */}
               {analysis.suggestedKeywords && analysis.suggestedKeywords.length > 0 && (
-                <Card>
-                  <CardContent className="p-6">
-                    <h4 className="font-semibold text-gray-900 mb-4">Recommended Keywords</h4>
-                    <div className="flex flex-wrap gap-2">
-                      {analysis.suggestedKeywords.map((keyword, index) => (
-                        <Badge key={index} variant="secondary">
-                          {keyword}
-                        </Badge>
-                      ))}
+                <Card className="bg-gradient-to-br from-indigo-50 to-purple-50 border-2 border-indigo-200">
+                  <CardHeader>
+                    <div className="flex items-center space-x-3">
+                      <div className="w-12 h-12 bg-white/80 backdrop-blur-sm rounded-xl flex items-center justify-center">
+                        <BrainCircuit className="w-6 h-6 text-indigo-600" />
+                      </div>
+                      <div>
+                        <CardTitle className="text-lg font-semibold text-gray-900">ATS Keyword Optimization</CardTitle>
+                        <p className="text-sm text-gray-600 mt-1">Boost your resume's visibility to hiring managers</p>
+                      </div>
                     </div>
-                    <p className="text-sm text-gray-600 mt-3">
-                      Keyword match rate: {analysis.keywordMatchRate}%
-                    </p>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="mb-6">
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="text-sm font-medium text-gray-700">Current Keyword Match Rate</span>
+                        <span className="text-2xl font-bold text-indigo-600">{analysis.keywordMatchRate}%</span>
+                      </div>
+                      <Progress value={analysis.keywordMatchRate} className="h-3" />
+                      <p className="text-xs text-gray-600 mt-1">
+                        {analysis.keywordMatchRate < 30 ? "Critical: Add more relevant keywords" : 
+                         analysis.keywordMatchRate < 60 ? "Good: Consider adding more keywords" : 
+                         "Excellent: Strong keyword coverage"}
+                      </p>
+                    </div>
+                    
+                    <div>
+                      <h5 className="font-semibold text-gray-900 mb-4 flex items-center">
+                        <Target className="w-4 h-4 mr-2 text-indigo-600" />
+                        Recommended Keywords to Add ({analysis.suggestedKeywords.length})
+                      </h5>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                        {analysis.suggestedKeywords.map((keyword, index) => (
+                          <div key={index} className="bg-white/60 backdrop-blur-sm rounded-lg p-3 border border-white/40 hover:bg-white/80 transition-colors">
+                            <div className="flex items-center justify-between">
+                              <span className="font-medium text-gray-800">{keyword}</span>
+                              <Badge variant="secondary" className="bg-indigo-100 text-indigo-700 text-xs">
+                                Add
+                              </Badge>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                      <div className="mt-4 p-4 bg-white/60 backdrop-blur-sm rounded-lg border border-white/40">
+                        <p className="text-sm text-gray-700 leading-relaxed">
+                          <strong>Pro Tip:</strong> Naturally integrate these keywords into your experience descriptions, 
+                          skills section, and summary. Avoid keyword stuffing - focus on authentic usage that demonstrates your expertise.
+                        </p>
+                      </div>
+                    </div>
                   </CardContent>
                 </Card>
               )}
