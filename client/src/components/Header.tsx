@@ -20,7 +20,7 @@ export default function Header() {
               <h1 className="text-xl font-bold bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text text-transparent">
                 Resume Review Pro
               </h1>
-              <p className="text-xs text-muted-foreground -mt-1 hidden sm:block">AI-Powered Analysis</p>
+              <p className="text-xs -mt-1 hidden sm:block text-[#9da7ca]">AI-Powered Analysis</p>
             </div>
           </div>
           <nav className="hidden md:flex items-center space-x-6">
