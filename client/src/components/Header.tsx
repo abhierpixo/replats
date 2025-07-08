@@ -17,7 +17,7 @@ export default function Header() {
               </div>
             </div>
             <div>
-              <h1 className="text-xl font-bold bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text text-transparent">
+              <h1 className="text-xl font-bold bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text text-[#f3fafa]">
                 Resume Review Pro
               </h1>
               <p className="text-xs -mt-1 hidden sm:block text-[#9da7ca]">AI-Powered Analysis</p>
