@@ -15,7 +15,7 @@ export default function AnalysisResults({ resumeId, onPaymentRequired }: Analysi
   const [pollingEnabled, setPollingEnabled] = useState(true);
 
   const { data, isLoading, error } = useQuery({
-    queryKey: ['/api/analysis', resumeId],
+    queryKey: [`/api/analysis/${resumeId}`],
     refetchInterval: pollingEnabled ? 2000 : false,
     enabled: !!resumeId,
   });
