@@ -18,6 +18,7 @@ export default function Home() {
   
   // Refs for scrolling to sections
   const analysisRef = useRef<HTMLDivElement>(null);
+  const completedAnalysisRef = useRef<HTMLDivElement>(null);
 
   // Handle payment success from URL parameters
   useEffect(() => {
@@ -37,9 +38,9 @@ export default function Home() {
       // Invalidate and refetch analysis data to get updated payment status
       queryClient.invalidateQueries({ queryKey: [`/api/analysis/${resumeId}`] });
       
-      // Auto-scroll to analysis section after payment success
+      // Auto-scroll to completed analysis section after payment success
       setTimeout(() => {
-        analysisRef.current?.scrollIntoView({ 
+        completedAnalysisRef.current?.scrollIntoView({ 
           behavior: 'smooth',
           block: 'start'
         });
@@ -51,7 +52,7 @@ export default function Home() {
     setCurrentResumeId(resumeId);
     setShowPayment(false);
     
-    // Auto-scroll to analysis section after upload
+    // Auto-scroll to "Analyzing Resume..." section after upload
     setTimeout(() => {
       analysisRef.current?.scrollIntoView({ 
         behavior: 'smooth',
@@ -81,6 +82,7 @@ export default function Home() {
             <AnalysisResults 
               resumeId={currentResumeId} 
               onPaymentRequired={handlePaymentRequired}
+              completedAnalysisRef={completedAnalysisRef}
             />
           </div>
         )}

@@ -11,9 +11,10 @@ import { apiRequest } from "@/lib/queryClient";
 interface AnalysisResultsProps {
   resumeId: number;
   onPaymentRequired: () => void;
+  completedAnalysisRef?: React.RefObject<HTMLDivElement>;
 }
 
-export default function AnalysisResults({ resumeId, onPaymentRequired }: AnalysisResultsProps) {
+export default function AnalysisResults({ resumeId, onPaymentRequired, completedAnalysisRef }: AnalysisResultsProps) {
   const [pollingEnabled, setPollingEnabled] = useState(true);
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -27,8 +28,18 @@ export default function AnalysisResults({ resumeId, onPaymentRequired }: Analysi
   useEffect(() => {
     if (data?.status === 'completed' || data?.status === 'failed') {
       setPollingEnabled(false);
+      
+      // Auto-scroll to completed analysis section when analysis finishes
+      if (data?.status === 'completed') {
+        setTimeout(() => {
+          completedAnalysisRef?.current?.scrollIntoView({ 
+            behavior: 'smooth',
+            block: 'start'
+          });
+        }, 800); // Delay to allow UI update
+      }
     }
-  }, [data?.status]);
+  }, [data?.status, completedAnalysisRef]);
 
   // Mutation for generating improved resume
   const generateImprovedResume = useMutation({
@@ -193,7 +204,7 @@ export default function AnalysisResults({ resumeId, onPaymentRequired }: Analysi
     <section className="mb-12">
       <Card className="shadow-lg">
         <CardContent className="p-8">
-          <div className="flex items-center justify-between mb-8">
+          <div ref={completedAnalysisRef} className="flex items-center justify-between mb-8">
             <h2 className="text-3xl font-bold text-gray-900">Analysis Results</h2>
             <div className="flex items-center space-x-2">
               <CheckCircle className="w-4 h-4 text-green-500" />
