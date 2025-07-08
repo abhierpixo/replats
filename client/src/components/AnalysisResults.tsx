@@ -28,18 +28,8 @@ export default function AnalysisResults({ resumeId, onPaymentRequired, completed
   useEffect(() => {
     if (data?.status === 'completed' || data?.status === 'failed') {
       setPollingEnabled(false);
-      
-      // Auto-scroll to completed analysis section when analysis finishes
-      if (data?.status === 'completed') {
-        setTimeout(() => {
-          completedAnalysisRef?.current?.scrollIntoView({ 
-            behavior: 'smooth',
-            block: 'start'
-          });
-        }, 800); // Delay to allow UI update
-      }
     }
-  }, [data?.status, completedAnalysisRef]);
+  }, [data?.status]);
 
   // Mutation for generating improved resume
   const generateImprovedResume = useMutation({
@@ -105,7 +95,7 @@ export default function AnalysisResults({ resumeId, onPaymentRequired, completed
     return (
       <section className="mb-12">
         <Card className="shadow-lg">
-          <CardContent className="p-8">
+          <CardContent ref={completedAnalysisRef} className="p-8">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-2xl font-bold text-gray-900">Analyzing Resume...</h2>
               <div className="flex items-center space-x-2">
@@ -204,7 +194,7 @@ export default function AnalysisResults({ resumeId, onPaymentRequired, completed
     <section className="mb-12">
       <Card className="shadow-lg">
         <CardContent className="p-8">
-          <div ref={completedAnalysisRef} className="flex items-center justify-between mb-8">
+          <div className="flex items-center justify-between mb-8">
             <h2 className="text-3xl font-bold text-gray-900">Analysis Results</h2>
             <div className="flex items-center space-x-2">
               <CheckCircle className="w-4 h-4 text-green-500" />
