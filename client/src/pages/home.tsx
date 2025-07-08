@@ -8,6 +8,7 @@ import PaymentSection from "@/components/PaymentSection";
 import Features from "@/components/Features";
 import Footer from "@/components/Footer";
 import { useToast } from "@/hooks/use-toast";
+import { queryClient } from "@/lib/queryClient";
 
 export default function Home() {
   const [currentResumeId, setCurrentResumeId] = useState<number | null>(null);
@@ -30,6 +31,8 @@ export default function Home() {
       });
       // Clean up URL
       window.history.replaceState({}, '', window.location.pathname);
+      // Invalidate and refetch analysis data to get updated payment status
+      queryClient.invalidateQueries({ queryKey: [`/api/analysis/${resumeId}`] });
     }
   }, [location, toast]);
 

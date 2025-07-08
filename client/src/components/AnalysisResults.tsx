@@ -14,7 +14,7 @@ interface AnalysisResultsProps {
 export default function AnalysisResults({ resumeId, onPaymentRequired }: AnalysisResultsProps) {
   const [pollingEnabled, setPollingEnabled] = useState(true);
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: [`/api/analysis/${resumeId}`],
     refetchInterval: pollingEnabled ? 2000 : false,
     enabled: !!resumeId,
