@@ -89,7 +89,7 @@ export default function Hero() {
             <Button 
               variant="outline"
               size="lg"
-              className="relative border-2 border-white/60 text-white bg-white/10 backdrop-blur-md px-10 py-5 text-lg font-bold rounded-2xl hover:bg-white/20 hover:border-white/80 hover:scale-105 shadow-xl transition-all duration-300 group"
+              className="relative border border-white/50 text-white bg-white/10 backdrop-blur-md px-10 py-5 text-lg font-bold rounded-2xl hover:bg-white/20 hover:border-white/70 hover:scale-105 shadow-xl transition-all duration-300 group"
             >
               <span className="relative text-white">View Sample Report</span>
               <div className="absolute inset-0 bg-gradient-to-r from-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 rounded-2xl"></div>
