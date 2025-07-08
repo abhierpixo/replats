@@ -11,10 +11,10 @@ import { apiRequest } from "@/lib/queryClient";
 interface AnalysisResultsProps {
   resumeId: number;
   onPaymentRequired: () => void;
-  completedAnalysisRef?: React.RefObject<HTMLDivElement>;
+  analyzingRef?: React.RefObject<HTMLDivElement>;
 }
 
-export default function AnalysisResults({ resumeId, onPaymentRequired, completedAnalysisRef }: AnalysisResultsProps) {
+export default function AnalysisResults({ resumeId, onPaymentRequired, analyzingRef }: AnalysisResultsProps) {
   const [pollingEnabled, setPollingEnabled] = useState(true);
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -95,7 +95,7 @@ export default function AnalysisResults({ resumeId, onPaymentRequired, completed
     return (
       <section className="mb-12">
         <Card className="shadow-lg">
-          <CardContent ref={completedAnalysisRef} className="p-8">
+          <CardContent ref={analyzingRef} className="p-8">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-2xl font-bold text-gray-900">Analyzing Resume...</h2>
               <div className="flex items-center space-x-2">
