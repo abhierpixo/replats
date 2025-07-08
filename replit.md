@@ -49,10 +49,10 @@ Preferred communication style: Simple, everyday language.
 - Customer and subscription management
 
 ### Data Storage
-- PostgreSQL database with Drizzle ORM
+- PostgreSQL database with Drizzle ORM (actively connected and operational)
 - Schema includes users, resumes, analysis results, and payments tables
-- In-memory storage fallback for development
-- File content and metadata persistence
+- Database integration completed with full CRUD operations
+- File content and metadata persistence with automatic analysis triggers
 
 ## Data Flow
 

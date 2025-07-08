@@ -5,6 +5,8 @@ import {
   type AnalysisResult, type InsertAnalysisResult,
   type Payment, type InsertPayment
 } from "@shared/schema";
+import { db } from "./db";
+import { eq } from "drizzle-orm";
 
 export interface IStorage {
   // User operations
@@ -174,4 +176,132 @@ export class MemStorage implements IStorage {
   }
 }
 
-export const storage = new MemStorage();
+// DatabaseStorage implementation
+export class DatabaseStorage implements IStorage {
+  async getUser(id: number): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user || undefined;
+  }
+
+  async getUserByUsername(username: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.username, username));
+    return user || undefined;
+  }
+
+  async createUser(insertUser: InsertUser): Promise<User> {
+    const [user] = await db
+      .insert(users)
+      .values(insertUser)
+      .returning();
+    return user;
+  }
+
+  async updateStripeCustomerId(userId: number, stripeCustomerId: string): Promise<User> {
+    const [user] = await db
+      .update(users)
+      .set({ stripeCustomerId })
+      .where(eq(users.id, userId))
+      .returning();
+    return user;
+  }
+
+  async updateUserStripeInfo(userId: number, info: { customerId: string; subscriptionId: string }): Promise<User> {
+    const [user] = await db
+      .update(users)
+      .set({ 
+        stripeCustomerId: info.customerId, 
+        stripeSubscriptionId: info.subscriptionId 
+      })
+      .where(eq(users.id, userId))
+      .returning();
+    return user;
+  }
+
+  async createResume(insertResume: InsertResume): Promise<Resume> {
+    const [resume] = await db
+      .insert(resumes)
+      .values(insertResume)
+      .returning();
+    return resume;
+  }
+
+  async getResume(id: number): Promise<Resume | undefined> {
+    const [resume] = await db.select().from(resumes).where(eq(resumes.id, id));
+    return resume || undefined;
+  }
+
+  async getUserResumes(userId?: number): Promise<Resume[]> {
+    if (userId) {
+      return await db.select().from(resumes).where(eq(resumes.userId, userId));
+    }
+    return await db.select().from(resumes);
+  }
+
+  async updateResumeStatus(id: number, status: string): Promise<Resume | undefined> {
+    const [resume] = await db
+      .update(resumes)
+      .set({ analysisStatus: status })
+      .where(eq(resumes.id, id))
+      .returning();
+    return resume || undefined;
+  }
+
+  async createAnalysisResult(result: InsertAnalysisResult): Promise<AnalysisResult> {
+    const analysisData = {
+      resumeId: result.resumeId,
+      overallScore: result.overallScore,
+      grammarScore: result.grammarScore,
+      formattingScore: result.formattingScore,
+      atsScore: result.atsScore,
+      careerImpactScore: result.careerImpactScore,
+      keywordMatchRate: result.keywordMatchRate || 0,
+      grammarIssues: result.grammarIssues || [],
+      formattingIssues: result.formattingIssues || [],
+      atsIssues: result.atsIssues || [],
+      careerImpactIssues: result.careerImpactIssues || [],
+      recommendations: result.recommendations || [],
+      suggestedKeywords: result.suggestedKeywords || []
+    };
+    
+    const [analysis] = await db
+      .insert(analysisResults)
+      .values(analysisData)
+      .returning();
+    return analysis;
+  }
+
+  async getAnalysisResult(resumeId: number): Promise<AnalysisResult | undefined> {
+    const [analysis] = await db
+      .select()
+      .from(analysisResults)
+      .where(eq(analysisResults.resumeId, resumeId));
+    return analysis || undefined;
+  }
+
+  async createPayment(insertPayment: InsertPayment): Promise<Payment> {
+    const [payment] = await db
+      .insert(payments)
+      .values(insertPayment)
+      .returning();
+    return payment;
+  }
+
+  async getPayment(resumeId: number): Promise<Payment | undefined> {
+    const [payment] = await db
+      .select()
+      .from(payments)
+      .where(eq(payments.resumeId, resumeId));
+    return payment || undefined;
+  }
+
+  async updatePaymentStatus(id: number, status: string): Promise<Payment | undefined> {
+    const [payment] = await db
+      .update(payments)
+      .set({ status })
+      .where(eq(payments.id, id))
+      .returning();
+    return payment || undefined;
+  }
+}
+
+export const storage = new DatabaseStorage();
