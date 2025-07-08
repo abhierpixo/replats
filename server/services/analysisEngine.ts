@@ -21,30 +21,42 @@ export async function performCompleteAnalysis(
 ): Promise<InsertAnalysisResult> {
   
   try {
+    console.log(`Starting analysis for resume ${resumeId} with text length: ${text.length}`);
+    
     // Step 1: Grammar Analysis
     onProgress?.({ step: 'grammar', progress: 20, message: 'Analyzing grammar and spelling...' });
+    console.log(`Step 1: Grammar analysis for resume ${resumeId}`);
     const grammarAnalysis = await analyzeGrammar(text);
+    console.log(`Grammar analysis complete for resume ${resumeId}:`, grammarAnalysis.score);
     
     // Step 2: Formatting Analysis
     onProgress?.({ step: 'formatting', progress: 40, message: 'Checking formatting consistency...' });
+    console.log(`Step 2: Formatting analysis for resume ${resumeId}`);
     const formattingAnalysis = await analyzeFormatting(text);
+    console.log(`Formatting analysis complete for resume ${resumeId}:`, formattingAnalysis.score);
     
     // Step 3: ATS Analysis
     onProgress?.({ step: 'ats', progress: 60, message: 'Evaluating ATS compatibility...' });
+    console.log(`Step 3: ATS analysis for resume ${resumeId}`);
     const atsAnalysis = await analyzeATS(text);
+    console.log(`ATS analysis complete for resume ${resumeId}:`, atsAnalysis.score);
     
     // Step 4: Career Impact Analysis
     onProgress?.({ step: 'career', progress: 80, message: 'Analyzing career impact...' });
+    console.log(`Step 4: Career impact analysis for resume ${resumeId}`);
     const careerImpactAnalysis = await analyzeCareerImpact(text);
+    console.log(`Career impact analysis complete for resume ${resumeId}:`, careerImpactAnalysis.score);
     
     // Step 5: Generate Recommendations
     onProgress?.({ step: 'recommendations', progress: 90, message: 'Generating recommendations...' });
+    console.log(`Step 5: Generating recommendations for resume ${resumeId}`);
     const recommendations = await generateRecommendations(
       grammarAnalysis,
       formattingAnalysis,
       atsAnalysis,
       careerImpactAnalysis
     );
+    console.log(`Recommendations generated for resume ${resumeId}:`, recommendations.recommendations.length);
     
     // Calculate overall score
     const overallScore = Math.round(
