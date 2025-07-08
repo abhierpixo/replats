@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useLocation } from "wouter";
 import Header from "@/components/Header";
 import Hero from "@/components/Hero";
 import UploadSection from "@/components/UploadSection";
@@ -6,10 +7,31 @@ import AnalysisResults from "@/components/AnalysisResults";
 import PaymentSection from "@/components/PaymentSection";
 import Features from "@/components/Features";
 import Footer from "@/components/Footer";
+import { useToast } from "@/hooks/use-toast";
 
 export default function Home() {
   const [currentResumeId, setCurrentResumeId] = useState<number | null>(null);
   const [showPayment, setShowPayment] = useState(false);
+  const [location] = useLocation();
+  const { toast } = useToast();
+
+  // Handle payment success from URL parameters
+  useEffect(() => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const paymentStatus = urlParams.get('payment');
+    const resumeId = urlParams.get('resumeId');
+    
+    if (paymentStatus === 'success' && resumeId) {
+      setCurrentResumeId(parseInt(resumeId));
+      setShowPayment(false);
+      toast({
+        title: "Payment Successful!",
+        description: "Your full analysis report is now available below.",
+      });
+      // Clean up URL
+      window.history.replaceState({}, '', window.location.pathname);
+    }
+  }, [location, toast]);
 
   const handleUploadSuccess = (resumeId: number) => {
     setCurrentResumeId(resumeId);

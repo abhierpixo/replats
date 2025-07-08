@@ -115,6 +115,44 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
   
+  // TEMPORARY PAYMENT SIMULATION ENDPOINT FOR TESTING
+  app.post("/api/simulate-payment", async (req, res) => {
+    try {
+      const { resumeId } = req.body;
+      
+      if (!resumeId) {
+        return res.status(400).json({ message: "Resume ID required" });
+      }
+      
+      const resume = await storage.getResume(resumeId);
+      if (!resume) {
+        return res.status(404).json({ message: "Resume not found" });
+      }
+      
+      // Create a payment record with succeeded status
+      const paymentData = {
+        resumeId,
+        userId: null,
+        amount: 499, // $4.99 in cents
+        currency: "usd",
+        status: "succeeded" as const,
+        stripePaymentIntentId: `pi_test_${Date.now()}`, // Simulated payment intent ID
+      };
+      
+      await storage.createPayment(paymentData);
+      
+      res.json({ 
+        success: true, 
+        message: "Payment simulated successfully",
+        resumeId 
+      });
+      
+    } catch (error: any) {
+      console.error("Payment simulation error:", error);
+      res.status(500).json({ message: "Failed to simulate payment" });
+    }
+  });
+
   // STRIPE PAYMENT ROUTES TEMPORARILY COMMENTED OUT - TO BE COMPLETED TOMORROW
   // Create payment intent
   /* app.post("/api/create-payment-intent", async (req, res) => {

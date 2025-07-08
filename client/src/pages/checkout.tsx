@@ -33,10 +33,14 @@ const CheckoutForm = ({ resumeId }: { resumeId: number }) => {
 
     // TEMPORARILY SIMULATE PAYMENT SUCCESS - TO BE REPLACED WITH STRIPE TOMORROW
     try {
+      // Call the payment simulation endpoint
+      await apiRequest("POST", "/api/simulate-payment", { resumeId });
+      
       toast({
-        title: "Payment Simulated",
-        description: "For testing: Payment would be processed here. Redirecting to your report...",
+        title: "Payment Successful!",
+        description: "Processing payment... Redirecting to your report...",
       });
+      
       // Redirect back to home with success
       setTimeout(() => {
         setLocation(`/?payment=success&resumeId=${resumeId}`);
