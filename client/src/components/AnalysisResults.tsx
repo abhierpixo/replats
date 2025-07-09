@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { CheckCircle, AlertTriangle, XCircle, TrendingUp, Loader2, Target, Zap, FileText, BrainCircuit, Star, ArrowRight, Lightbulb, Download, Sparkles } from "lucide-react";
+import { CheckCircle, AlertTriangle, XCircle, TrendingUp, Loader2, Target, Zap, FileText, BrainCircuit, Star, ArrowRight, Lightbulb, Download, Sparkles, Layout, Palette } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
@@ -35,6 +35,8 @@ interface AnalysisResultsProps {
 export default function AnalysisResults({ resumeId, onPaymentRequired, analyzingRef }: AnalysisResultsProps) {
   const [pollingEnabled, setPollingEnabled] = useState(true);
   const [selectedFormat, setSelectedFormat] = useState<string>("pdf");
+  const [showTemplateSelection, setShowTemplateSelection] = useState(false);
+  const [selectedTemplate, setSelectedTemplate] = useState<string | null>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -50,10 +52,38 @@ export default function AnalysisResults({ resumeId, onPaymentRequired, analyzing
     }
   }, [data?.status]);
 
+  // Mutation for selecting template
+  const selectTemplate = useMutation({
+    mutationFn: async (templateId: string) => {
+      const response = await apiRequest("POST", "/api/select-template", { 
+        resumeId, 
+        templateId 
+      });
+      return response.json();
+    },
+    onSuccess: (data) => {
+      setSelectedTemplate(data.templateId);
+      toast({
+        title: "Template Selected",
+        description: "Your template has been applied successfully.",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Selection Failed",
+        description: "Failed to select template. Please try again.",
+        variant: "destructive",
+      });
+    }
+  });
+
   // Mutation for generating improved resume
   const generateImprovedResume = useMutation({
-    mutationFn: async (format: string) => {
-      const response = await apiRequest("POST", `/api/generate-improved-resume/${resumeId}`, { format });
+    mutationFn: async ({ format, templateId }: { format: string; templateId?: string }) => {
+      const response = await apiRequest("POST", `/api/generate-improved-resume/${resumeId}`, { 
+        format,
+        templateId 
+      });
       return response.json();
     },
     onSuccess: (data) => {
@@ -354,7 +384,10 @@ export default function AnalysisResults({ resumeId, onPaymentRequired, analyzing
                           <AlertDialogFooter>
                             <AlertDialogCancel>Cancel</AlertDialogCancel>
                             <AlertDialogAction
-                              onClick={() => generateImprovedResume.mutate(selectedFormat)}
+                              onClick={() => generateImprovedResume.mutate({ 
+                                format: selectedFormat, 
+                                templateId: selectedTemplate || undefined 
+                              })}
                               className="bg-emerald-600 hover:bg-emerald-700"
                             >
                               Download {selectedFormat.toUpperCase()}

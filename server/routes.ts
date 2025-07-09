@@ -255,11 +255,47 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Template selection endpoint
+  app.post("/api/select-template", async (req, res) => {
+    try {
+      const { resumeId, templateId, customizations } = req.body;
+      
+      if (!resumeId || !templateId) {
+        return res.status(400).json({ message: "Resume ID and template ID are required" });
+      }
+      
+      // Update resume with selected template
+      await storage.updateResumeTemplate(resumeId, templateId);
+      
+      res.json({ 
+        success: true, 
+        message: "Template selected successfully",
+        resumeId,
+        templateId 
+      });
+      
+    } catch (error: any) {
+      console.error("Template selection error:", error);
+      res.status(500).json({ message: "Failed to select template" });
+    }
+  });
+
+  // Get available templates endpoint
+  app.get("/api/templates", async (req, res) => {
+    try {
+      const { templates } = await import('./services/templateRenderer');
+      res.json({ templates });
+    } catch (error: any) {
+      console.error("Templates fetch error:", error);
+      res.status(500).json({ message: "Failed to fetch templates" });
+    }
+  });
+
   // Generate improved resume endpoint
   app.post("/api/generate-improved-resume/:resumeId", async (req, res) => {
     try {
       const resumeId = parseInt(req.params.resumeId);
-      const { format = "txt" } = req.body; // Default to txt if no format specified
+      const { format = "txt", templateId } = req.body; // Default to txt if no format specified
       
       if (!resumeId) {
         return res.status(400).json({ message: "Invalid resume ID" });
@@ -276,42 +312,70 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: "Payment required to generate improved resume" });
       }
       
-      // Use stored analysis results instead of AI service to avoid timeouts
-      const { createImprovedResumeFromAnalysis, addRecommendationsAppendix } = await import('./services/resumeImprover');
+      // Get the analysis results and resume from storage
+      const analysisResult = await storage.getAnalysisResult(resumeId);
+      if (!analysisResult) {
+        throw new Error('Analysis results not found - please wait for analysis to complete');
+      }
       
+      const resume = await storage.getResume(resumeId);
+      if (!resume) {
+        throw new Error('Resume not found');
+      }
+
       let improvedText: string;
+      
       try {
-        console.log(`Creating improved resume for ${resumeId} using stored analysis...`);
+        console.log(`Creating improved resume for ${resumeId} using template system...`);
         
-        // Get the analysis results from storage
-        const analysisResult = await storage.getAnalysisResult(resumeId);
-        if (!analysisResult) {
-          throw new Error('Analysis results not found - please wait for analysis to complete');
+        // Check if a template is selected
+        const selectedTemplateId = templateId || resume.selectedTemplate;
+        
+        if (selectedTemplateId) {
+          // Use template system to generate improved resume
+          const { renderResumeWithTemplate } = await import('./services/templateRenderer');
+          improvedText = await renderResumeWithTemplate(
+            resumeId,
+            selectedTemplateId,
+            resume.originalText,
+            analysisResult
+          );
+          
+          console.log(`Template-based resume created for ${resumeId}, template: ${selectedTemplateId}`);
+        } else {
+          // Fallback to traditional improvement without template
+          const { createImprovedResumeFromAnalysis, addRecommendationsAppendix } = await import('./services/resumeImprover');
+          
+          improvedText = await createImprovedResumeFromAnalysis(resumeId);
+          improvedText = addRecommendationsAppendix(improvedText, analysisResult);
+          
+          console.log(`Traditional improved resume created for ${resumeId}`);
         }
         
-        // Create improved resume from stored analysis
-        improvedText = await createImprovedResumeFromAnalysis(resumeId);
-        
-        // Add recommendations as appendix
-        improvedText = addRecommendationsAppendix(improvedText, analysisResult);
-        
-        console.log(`Improved resume created for ${resumeId}, length: ${improvedText.length}`);
-        
       } catch (error) {
-        console.error('Error creating improved resume from analysis:', error);
+        console.error('Error creating improved resume:', error);
         // Fallback to basic resume content with analysis suggestions
-        const resume = await storage.getResume(resumeId);
-        const analysisResult = await storage.getAnalysisResult(resumeId);
-        
-        improvedText = resume?.content || 'Resume content not available';
+        improvedText = resume.originalText || 'Resume content not available';
         
         // Add basic improvement note
         if (analysisResult) {
           improvedText = `IMPROVED RESUME (Based on Analysis Score: ${analysisResult.overallScore}/100)
 Generated using Resume Review Pro Analysis
-Analysis completed but AI service temporarily unavailable for detailed improvements.
+${templateId ? `Template: ${templateId}` : 'No template selected'}
 
-${improvedText}`;
+${improvedText}
+
+--- ANALYSIS SUMMARY ---
+Overall Score: ${analysisResult.overallScore}/100
+Grammar Score: ${analysisResult.grammarScore}/100
+Formatting Score: ${analysisResult.formattingScore}/100
+ATS Score: ${analysisResult.atsScore}/100
+Career Impact Score: ${analysisResult.careerImpactScore}/100
+
+--- PRIORITY RECOMMENDATIONS ---
+${analysisResult.recommendations.slice(0, 5).map((rec, i) => 
+  `${i + 1}. [${rec.priority.toUpperCase()}] ${rec.suggestion}`
+).join('\n')}`;
         }
       }
       

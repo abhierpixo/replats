@@ -1,3 +1,4 @@
+
 import { pgTable, text, serial, integer, boolean, jsonb, timestamp } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
@@ -18,6 +19,7 @@ export const resumes = pgTable("resumes", {
   originalText: text("original_text").notNull(),
   fileType: text("file_type").notNull(),
   analysisStatus: text("analysis_status").notNull().default("pending"),
+  selectedTemplate: text("selected_template"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -97,6 +99,73 @@ export const insertPaymentSchema = createInsertSchema(payments).pick({
   status: true,
 });
 
+// Resume template schemas
+export const resumeTemplateSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  category: z.enum(["modern", "classic", "executive", "creative", "technical", "academic", "minimalist", "corporate", "startup", "traditional"]),
+  description: z.string(),
+  previewImage: z.string(),
+  colorScheme: z.object({
+    primary: z.string(),
+    secondary: z.string(),
+    accent: z.string(),
+    text: z.string(),
+    background: z.string(),
+  }),
+  layout: z.object({
+    columns: z.number(),
+    headerStyle: z.enum(["centered", "left-aligned", "split", "banner"]),
+    sectionSpacing: z.enum(["compact", "normal", "spacious"]),
+    fontFamily: z.string(),
+    fontSize: z.object({
+      name: z.number(),
+      title: z.number(),
+      section: z.number(),
+      body: z.number(),
+    }),
+  }),
+  sections: z.object({
+    header: z.object({
+      includePhoto: z.boolean(),
+      showSocialLinks: z.boolean(),
+      layout: z.enum(["traditional", "modern", "minimal"]),
+    }),
+    summary: z.object({
+      position: z.enum(["top", "after-contact", "sidebar"]),
+      style: z.enum(["paragraph", "bullets", "highlight-box"]),
+    }),
+    experience: z.object({
+      dateFormat: z.enum(["month-year", "year-only", "full-date"]),
+      showCompanyLogo: z.boolean(),
+      bulletStyle: z.enum(["standard", "custom", "none"]),
+    }),
+    education: z.object({
+      includeGPA: z.boolean(),
+      showInstitutionLogo: z.boolean(),
+      position: z.enum(["after-experience", "sidebar", "top"]),
+    }),
+    skills: z.object({
+      format: z.enum(["list", "bars", "tags", "grid"]),
+      showProficiency: z.boolean(),
+      groupByCategory: z.boolean(),
+    }),
+  }),
+  industryTags: z.array(z.string()),
+  careerLevel: z.enum(["entry", "mid", "senior", "executive"]),
+  atsOptimized: z.boolean(),
+});
+
+export const templateSelectionSchema = z.object({
+  resumeId: z.number(),
+  templateId: z.string(),
+  customizations: z.object({
+    colorScheme: resumeTemplateSchema.shape.colorScheme.optional(),
+    layout: resumeTemplateSchema.shape.layout.partial().optional(),
+    sections: resumeTemplateSchema.shape.sections.partial().optional(),
+  }).optional(),
+});
+
 export type User = typeof users.$inferSelect;
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type Resume = typeof resumes.$inferSelect;
@@ -105,3 +174,5 @@ export type AnalysisResult = typeof analysisResults.$inferSelect;
 export type InsertAnalysisResult = z.infer<typeof insertAnalysisResultSchema>;
 export type Payment = typeof payments.$inferSelect;
 export type InsertPayment = z.infer<typeof insertPaymentSchema>;
+export type ResumeTemplate = z.infer<typeof resumeTemplateSchema>;
+export type TemplateSelection = z.infer<typeof templateSelectionSchema>;
