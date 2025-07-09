@@ -1,5 +1,7 @@
 import * as mammoth from 'mammoth';
 import * as fs from 'fs';
+import { createWorker } from 'tesseract.js';
+import { fromBuffer } from 'pdf2pic';
 
 export interface ParsedContent {
   text: string;
@@ -40,32 +42,69 @@ function parseTxt(buffer: Buffer): ParsedContent {
 
 async function parsePdf(buffer: Buffer): Promise<ParsedContent> {
   try {
-    // For now, provide a helpful message for PDF files
-    // In a production environment, you would use a proper PDF parsing library
-    // that doesn't have import issues like pdf2pic or pdfjs-dist
-    console.log('PDF file received, but PDF parsing is temporarily disabled to prevent startup errors.');
+    console.log('Attempting to parse PDF with OCR...');
     
-    // Return a message asking user to convert to text format
-    const errorMessage = `PDF parsing is currently unavailable. Please convert your PDF to a text (.txt) or Word (.docx) file and try again. 
+    // Convert PDF to images using pdf2pic
+    const convert = fromBuffer(buffer, {
+      density: 200,           // Higher density for better OCR
+      saveFilename: "page",
+      savePath: "/tmp",
+      format: "png",
+      width: 800,
+      height: 1200
+    });
+    
+    // Convert first page (most resumes are single page)
+    const pageImage = await convert(1, { responseType: "buffer" });
+    
+    if (!pageImage.buffer) {
+      throw new Error('Failed to convert PDF to image');
+    }
+    
+    // Use OCR to extract text from the image
+    const worker = await createWorker('eng');
+    
+    try {
+      const { data: { text } } = await worker.recognize(pageImage.buffer);
+      await worker.terminate();
+      
+      const cleanText = text.trim();
+      
+      if (!cleanText || cleanText.length < 50) {
+        throw new Error('Insufficient text extracted from PDF');
+      }
+      
+      return {
+        text: cleanText,
+        metadata: {
+          wordCount: cleanText.split(/\s+/).filter(word => word.length > 0).length,
+          hasImages: true
+        }
+      };
+    } catch (ocrError) {
+      await worker.terminate();
+      throw ocrError;
+    }
+    
+  } catch (error) {
+    console.error('PDF parsing error:', error);
+    
+    // If OCR fails, provide a helpful fallback message
+    const fallbackMessage = `PDF processing encountered an issue. For best results, please:
 
-If your PDF contains mostly text, you can:
-1. Open it in a PDF viewer
-2. Select all text (Ctrl+A / Cmd+A)
-3. Copy and paste into a text document
-4. Save as .txt or .docx file
+1. Convert your PDF to a text (.txt) or Word (.docx) file, or
+2. Copy and paste the text directly from your PDF into a text file
+3. Upload the text/Word file for analysis
 
-This will ensure better text extraction quality for resume analysis.`;
+This will ensure accurate text extraction and better resume analysis.`;
 
     return {
-      text: errorMessage,
+      text: fallbackMessage,
       metadata: {
         wordCount: 0,
         hasImages: false
       }
     };
-  } catch (error) {
-    console.error('PDF parsing error:', error);
-    throw new Error(`PDF processing failed: Please use .txt or .docx format instead.`);
   }
 }
 
