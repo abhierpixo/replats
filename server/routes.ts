@@ -10,6 +10,7 @@ import { insertResumeSchema, insertPaymentSchema } from "@shared/schema";
 import { templates, generateTemplatedResume, getTemplateById } from "./services/templateEngine";
 import { createImprovedResumeFromAnalysis } from "./services/resumeImprover";
 import { generatePdfBuffer, generateDocxBuffer } from "./services/fileGenerator";
+import { analyzeGrammar, analyzeFormatting, analyzeATS, analyzeCareerImpact, generateRecommendations } from "./services/gemini";
 
 // STRIPE TEMPORARILY COMMENTED OUT - TO BE COMPLETED TOMORROW
 // if (!process.env.STRIPE_SECRET_KEY) {
@@ -33,6 +34,125 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Test route
   app.get("/api/test", (req, res) => {
     res.json({ message: "API is working", timestamp: new Date().toISOString() });
+  });
+
+  // Debug route to check POST handling
+  app.post("/api/debug", (req, res) => {
+    res.json({ message: "POST endpoint working", body: req.body });
+  });
+
+  // Raw Gemini API endpoint for resume scoring
+  app.post("/api/gemini-score", async (req, res) => {
+    try {
+      console.log('=== GEMINI RAW SCORING API CALLED ===');
+      
+      const { resumeText } = req.body;
+      
+      if (!resumeText || typeof resumeText !== 'string') {
+        return res.status(400).json({ 
+          error: "Missing resumeText in request body",
+          instruction: "Send JSON: { \"resumeText\": \"your resume content here\" }"
+        });
+      }
+
+      console.log(`Processing text: ${resumeText.length} characters`);
+      console.log(`Content preview: "${resumeText.substring(0, 200)}..."`);
+      
+      // Direct Gemini API calls
+      console.log('Making Gemini API calls...');
+      
+      const analysisTimeout = 30000; // 30 seconds timeout
+      const [grammarAnalysis, formattingAnalysis, atsAnalysis, careerImpactAnalysis] = await Promise.race([
+        Promise.all([
+          analyzeGrammar(resumeText),
+          analyzeFormatting(resumeText),
+          analyzeATS(resumeText),
+          analyzeCareerImpact(resumeText)
+        ]),
+        new Promise((_, reject) => 
+          setTimeout(() => reject(new Error('Gemini API calls timed out')), analysisTimeout)
+        )
+      ]) as any;
+      
+      console.log('Gemini analysis complete, generating recommendations...');
+      
+      const recommendations = await generateRecommendations(
+        grammarAnalysis,
+        formattingAnalysis, 
+        atsAnalysis,
+        careerImpactAnalysis
+      );
+
+      // Calculate overall score
+      const overallScore = Math.round(
+        (grammarAnalysis.score + formattingAnalysis.score + 
+         atsAnalysis.score + careerImpactAnalysis.score) / 4
+      );
+
+      const response = {
+        success: true,
+        analysis: {
+          overallScore,
+          breakdown: {
+            grammar: {
+              score: grammarAnalysis.score,
+              issues: grammarAnalysis.issues,
+              description: "Grammar, spelling, and language quality"
+            },
+            formatting: {
+              score: formattingAnalysis.score,
+              issues: formattingAnalysis.issues,
+              description: "Layout, structure, and visual presentation"
+            },
+            atsCompatibility: {
+              score: atsAnalysis.score,
+              keywordMatchRate: atsAnalysis.keywordMatchRate,
+              issues: atsAnalysis.issues,
+              suggestedKeywords: atsAnalysis.suggestedKeywords,
+              description: "Applicant Tracking System optimization"
+            },
+            careerImpact: {
+              score: careerImpactAnalysis.score,
+              issues: careerImpactAnalysis.issues,
+              description: "Achievement quantification and impact demonstration"
+            }
+          },
+          recommendations: recommendations.recommendations
+        },
+        metadata: {
+          textLength: resumeText.length,
+          wordCount: resumeText.split(/\s+/).filter(w => w.length > 0).length,
+          processingTime: new Date().toISOString()
+        },
+        instructions: {
+          usage: "Direct Gemini API analysis of resume text",
+          scoring: "Scores are out of 100 for each category",
+          categories: [
+            "Grammar: Language quality and correctness",
+            "Formatting: Visual structure and presentation", 
+            "ATS Compatibility: Keyword optimization for tracking systems",
+            "Career Impact: Achievement quantification and impact"
+          ]
+        }
+      };
+
+      console.log('=== GEMINI ANALYSIS COMPLETE ===');
+      console.log(`Overall Score: ${overallScore}/100`);
+      console.log(`Grammar: ${grammarAnalysis.score}/100`);
+      console.log(`Formatting: ${formattingAnalysis.score}/100`);
+      console.log(`ATS: ${atsAnalysis.score}/100`);
+      console.log(`Career Impact: ${careerImpactAnalysis.score}/100`);
+      console.log(`Recommendations: ${recommendations.recommendations?.length || 0} items`);
+      
+      res.json(response);
+      
+    } catch (error: any) {
+      console.error('Gemini scoring error:', error);
+      res.status(500).json({ 
+        error: error.message || "Failed to score resume with Gemini",
+        instruction: "Ensure resumeText is provided and Gemini API is accessible"
+      });
+    }
   });
 
   // Get all available templates
