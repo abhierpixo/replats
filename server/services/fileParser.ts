@@ -13,7 +13,18 @@ export interface ParsedContent {
 }
 
 export async function parseFile(buffer: Buffer, fileType: string, filename: string): Promise<ParsedContent> {
+  console.log(`Starting to parse ${fileType} file: ${filename}`);
+  
   try {
+    // Validate inputs
+    if (!buffer || buffer.length === 0) {
+      throw new Error('File buffer is empty or invalid');
+    }
+    
+    if (!fileType || !filename) {
+      throw new Error('File type and filename are required');
+    }
+    
     switch (fileType.toLowerCase()) {
       case 'txt':
         return parseTxt(buffer);
@@ -26,7 +37,24 @@ export async function parseFile(buffer: Buffer, fileType: string, filename: stri
     }
   } catch (error) {
     console.error(`Error parsing file ${filename}:`, error);
-    throw new Error(`Failed to parse ${fileType} file: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    
+    // Return a fallback instead of throwing to prevent app crashes
+    const fallbackText = `File parsing failed for ${filename}. 
+
+Please try:
+1. Converting to a different format (TXT or DOCX)
+2. Ensuring the file is not corrupted
+3. Reducing file size if it's very large
+
+Upload the converted file for analysis.`;
+    
+    return {
+      text: fallbackText,
+      metadata: {
+        wordCount: 0,
+        hasImages: false
+      }
+    };
   }
 }
 
@@ -41,38 +69,65 @@ function parseTxt(buffer: Buffer): ParsedContent {
 }
 
 async function parsePdf(buffer: Buffer): Promise<ParsedContent> {
+  console.log('Attempting to parse PDF...');
+  
+  // Validate PDF buffer first
+  if (!buffer || buffer.length === 0) {
+    throw new Error('Invalid or empty PDF buffer');
+  }
+  
+  // Check if buffer starts with PDF signature
+  const pdfSignature = buffer.subarray(0, 4).toString();
+  if (!pdfSignature.includes('%PDF')) {
+    console.warn('Buffer does not appear to be a valid PDF file');
+  }
+  
   try {
-    console.log('Attempting to parse PDF with OCR...');
-    
-    // Convert PDF to images using pdf2pic
+    // Try pdf2pic conversion with error handling
+    console.log('Converting PDF to image for OCR...');
     const convert = fromBuffer(buffer, {
-      density: 200,           // Higher density for better OCR
+      density: 150,           // Reduced density for stability
       saveFilename: "page",
       savePath: "/tmp",
       format: "png",
-      width: 800,
-      height: 1200
+      width: 600,
+      height: 800
     });
     
-    // Convert first page (most resumes are single page)
-    const pageImage = await convert(1, { responseType: "buffer" });
+    // Convert first page with timeout
+    const conversionPromise = convert(1, { responseType: "buffer" });
+    const timeoutPromise = new Promise((_, reject) => 
+      setTimeout(() => reject(new Error('PDF conversion timeout')), 30000)
+    );
     
-    if (!pageImage.buffer) {
-      throw new Error('Failed to convert PDF to image');
+    const pageImage = await Promise.race([conversionPromise, timeoutPromise]) as any;
+    
+    if (!pageImage?.buffer || pageImage.buffer.length === 0) {
+      throw new Error('Failed to convert PDF to image - empty result');
     }
     
-    // Use OCR to extract text from the image
-    const worker = await createWorker('eng');
+    console.log('PDF converted to image, starting OCR...');
     
+    // Use OCR to extract text from the image
+    let worker;
     try {
-      const { data: { text } } = await worker.recognize(pageImage.buffer);
-      await worker.terminate();
+      worker = await createWorker('eng');
+      
+      // Set OCR timeout and options
+      const ocrPromise = worker.recognize(pageImage.buffer);
+      const ocrTimeoutPromise = new Promise((_, reject) => 
+        setTimeout(() => reject(new Error('OCR timeout')), 45000)
+      );
+      
+      const { data: { text } } = await Promise.race([ocrPromise, ocrTimeoutPromise]) as any;
       
       const cleanText = text.trim();
       
-      if (!cleanText || cleanText.length < 50) {
+      if (!cleanText || cleanText.length < 20) {
         throw new Error('Insufficient text extracted from PDF');
       }
+      
+      console.log(`Successfully extracted ${cleanText.length} characters from PDF`);
       
       return {
         text: cleanText,
@@ -81,22 +136,22 @@ async function parsePdf(buffer: Buffer): Promise<ParsedContent> {
           hasImages: true
         }
       };
-    } catch (ocrError) {
-      await worker.terminate();
-      throw ocrError;
+    } finally {
+      if (worker) {
+        await worker.terminate();
+      }
     }
     
   } catch (error) {
     console.error('PDF parsing error:', error);
     
-    // If OCR fails, provide a helpful fallback message
-    const fallbackMessage = `PDF processing encountered an issue. For best results, please:
+    // Provide a helpful fallback message but don't crash the app
+    const fallbackMessage = `PDF text extraction failed. To analyze your resume:
 
-1. Convert your PDF to a text (.txt) or Word (.docx) file, or
-2. Copy and paste the text directly from your PDF into a text file
-3. Upload the text/Word file for analysis
+1. Save your PDF as a Word document (.docx) or text file (.txt)
+2. Upload the converted file for analysis
 
-This will ensure accurate text extraction and better resume analysis.`;
+This ensures better text extraction and more accurate resume analysis.`;
 
     return {
       text: fallbackMessage,
