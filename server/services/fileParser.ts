@@ -215,7 +215,25 @@ async function extractTextWithPdf2json(buffer: Buffer): Promise<string> {
           }
         }
         
-        const cleanText = text.trim().replace(/\s+/g, ' ');
+        // Fix spaced-out characters and clean text properly
+        let cleanText = text.trim()
+          .replace(/\s+/g, ' ') // Replace multiple spaces with single space
+          .replace(/\s+([.,!?;:])/g, '$1') // Remove space before punctuation
+          .replace(/([a-zA-Z])\s+([a-zA-Z])/g, (match, p1, p2) => {
+            // If two single letters are separated by space, check if they should be joined
+            if (p1.length === 1 && p2.length === 1) {
+              return p1 + p2; // Join single spaced letters
+            }
+            return match;
+          });
+        
+        // Additional cleaning for common PDF parsing artifacts
+        cleanText = cleanText
+          .replace(/([A-Z])\s+([A-Z])\s+([A-Z])/g, '$1$2$3') // Join uppercase letters
+          .replace(/([a-z])\s+([a-z])/g, '$1$2') // Join lowercase letters
+          .replace(/(\d)\s+(\d)/g, '$1$2') // Join digits
+          .trim();
+        
         resolve(cleanText);
       } catch (error) {
         reject(error);
