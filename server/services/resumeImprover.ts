@@ -17,8 +17,16 @@ export async function createImprovedResumeFromAnalysis(resumeId: number): Promis
     throw new Error('Analysis results not found');
   }
 
-  // Start with the original resume content
-  let improvedContent = resume.content || '';
+  // Start with the original resume content (use originalText field from schema)
+  let improvedContent = resume.originalText || resume.content || '';
+  
+  console.log(`Resume ${resumeId} content length: ${improvedContent.length}`);
+  
+  // If content is empty, there might be an issue with storage
+  if (!improvedContent) {
+    console.error(`Warning: Resume ${resumeId} has no content stored`);
+    improvedContent = 'Original resume content not available. Please re-upload your resume.';
+  }
 
   // Apply improvements based on stored analysis
   improvedContent = applyGrammarImprovements(improvedContent, analysisResult);

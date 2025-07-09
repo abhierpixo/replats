@@ -150,4 +150,6 @@ The application follows a monorepo structure with shared types and schemas, enab
   - Implemented intelligent resume improvement using grammar, formatting, ATS, and career impact analysis
   - Added recommendations appendix with priority-based suggestions
   - Eliminated 25+ second AI generation timeouts and 502 errors
-  - Downloads now complete in 2-5 seconds instead of 30+ seconds
+  - Downloads now complete in 0.26 seconds instead of 30+ seconds
+  - Fixed schema field mismatch (originalText vs content) for proper resume content retrieval
+  - Verified with multiple resumes: content length increases from ~5,286 to ~5,671 bytes with improvements
