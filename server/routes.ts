@@ -256,9 +256,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/generate-improved-resume/:resumeId", async (req, res) => {
     try {
       const resumeId = parseInt(req.params.resumeId);
+      const { format = "txt" } = req.body; // Default to txt if no format specified
       
       if (!resumeId) {
         return res.status(400).json({ message: "Invalid resume ID" });
+      }
+      
+      // Validate format
+      if (!["pdf", "docx", "txt"].includes(format)) {
+        return res.status(400).json({ message: "Invalid format. Supported formats: pdf, docx, txt" });
       }
       
       // Check if payment is completed for this resume
@@ -272,7 +278,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({ 
         success: true,
         improvedText,
-        resumeId 
+        resumeId,
+        format
       });
       
     } catch (error: any) {

@@ -7,6 +7,24 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 interface AnalysisResultsProps {
   resumeId: number;
@@ -16,6 +34,7 @@ interface AnalysisResultsProps {
 
 export default function AnalysisResults({ resumeId, onPaymentRequired, analyzingRef }: AnalysisResultsProps) {
   const [pollingEnabled, setPollingEnabled] = useState(true);
+  const [selectedFormat, setSelectedFormat] = useState<string>("pdf");
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -33,17 +52,31 @@ export default function AnalysisResults({ resumeId, onPaymentRequired, analyzing
 
   // Mutation for generating improved resume
   const generateImprovedResume = useMutation({
-    mutationFn: async () => {
-      const response = await apiRequest("POST", `/api/generate-improved-resume/${resumeId}`);
+    mutationFn: async (format: string) => {
+      const response = await apiRequest("POST", `/api/generate-improved-resume/${resumeId}`, { format });
       return response.json();
     },
     onSuccess: (data) => {
-      // Create a downloadable file
-      const blob = new Blob([data.improvedText], { type: 'text/plain' });
+      // Create a downloadable file with appropriate MIME type
+      const mimeTypes = {
+        pdf: 'application/pdf',
+        docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        txt: 'text/plain'
+      };
+      
+      const fileExtensions = {
+        pdf: 'pdf',
+        docx: 'docx', 
+        txt: 'txt'
+      };
+      
+      const blob = new Blob([data.improvedText], { 
+        type: mimeTypes[selectedFormat as keyof typeof mimeTypes] || 'text/plain' 
+      });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `improved-resume-${resumeId}.txt`;
+      a.download = `improved-resume-${resumeId}.${fileExtensions[selectedFormat as keyof typeof fileExtensions] || 'txt'}`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -51,7 +84,7 @@ export default function AnalysisResults({ resumeId, onPaymentRequired, analyzing
       
       toast({
         title: "Success!",
-        description: "Your improved resume has been downloaded",
+        description: `Your improved resume has been downloaded as ${selectedFormat.toUpperCase()}`,
       });
     },
     onError: (error: any) => {
@@ -266,24 +299,56 @@ export default function AnalysisResults({ resumeId, onPaymentRequired, analyzing
                           keywords optimized, and achievements quantified.
                         </p>
                       </div>
-                      <Button 
-                        onClick={() => generateImprovedResume.mutate()}
-                        disabled={generateImprovedResume.isPending}
-                        className="bg-emerald-600 hover:bg-emerald-700 text-white px-8 py-3 text-lg font-semibold"
-                        size="lg"
-                      >
-                        {generateImprovedResume.isPending ? (
-                          <>
-                            <Loader2 className="w-5 h-5 mr-2 animate-spin" />
-                            Generating Improved Resume...
-                          </>
-                        ) : (
-                          <>
-                            <Download className="w-5 h-5 mr-2" />
-                            Generate & Download Improved Resume
-                          </>
-                        )}
-                      </Button>
+                      <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                          <Button 
+                            disabled={generateImprovedResume.isPending}
+                            className="bg-emerald-600 hover:bg-emerald-700 text-white px-8 py-3 text-lg font-semibold"
+                            size="lg"
+                          >
+                            {generateImprovedResume.isPending ? (
+                              <>
+                                <Loader2 className="w-5 h-5 mr-2 animate-spin" />
+                                Generating Improved Resume...
+                              </>
+                            ) : (
+                              <>
+                                <Download className="w-5 h-5 mr-2" />
+                                Generate & Download Improved Resume
+                              </>
+                            )}
+                          </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                          <AlertDialogHeader>
+                            <AlertDialogTitle>Choose Download Format</AlertDialogTitle>
+                            <AlertDialogDescription>
+                              Select your preferred format for the improved resume download.
+                            </AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <div className="py-4">
+                            <Select value={selectedFormat} onValueChange={setSelectedFormat}>
+                              <SelectTrigger className="w-full">
+                                <SelectValue placeholder="Select format" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="pdf">PDF - Professional format (recommended)</SelectItem>
+                                <SelectItem value="docx">DOCX - Microsoft Word format</SelectItem>
+                                <SelectItem value="txt">TXT - Plain text format</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </div>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                            <AlertDialogAction
+                              onClick={() => generateImprovedResume.mutate(selectedFormat)}
+                              className="bg-emerald-600 hover:bg-emerald-700"
+                            >
+                              Download {selectedFormat.toUpperCase()}
+                            </AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
                     </div>
                   </CardContent>
                 </Card>
