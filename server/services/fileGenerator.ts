@@ -10,7 +10,17 @@ export async function generatePdfBuffer(resumeText: string): Promise<Buffer> {
   try {
     browser = await puppeteer.launch({
       headless: true,
-      args: ['--no-sandbox', '--disable-setuid-sandbox']
+      args: [
+        '--no-sandbox', 
+        '--disable-setuid-sandbox',
+        '--disable-dev-shm-usage',
+        '--disable-gpu',
+        '--disable-web-security',
+        '--no-first-run',
+        '--disable-extensions',
+        '--disable-default-apps'
+      ],
+      timeout: 30000 // 30 second timeout
     });
     
     const page = await browser.newPage();
@@ -95,10 +105,14 @@ export async function generatePdfBuffer(resumeText: string): Promise<Buffer> {
     
   } catch (error) {
     console.error('Error generating PDF:', error);
-    throw new Error(`Failed to generate PDF: ${error.message}`);
+    throw new Error(`Failed to generate PDF: ${error?.message || 'Unknown error'}`);
   } finally {
     if (browser) {
-      await browser.close();
+      try {
+        await browser.close();
+      } catch (closeError) {
+        console.error('Error closing browser:', closeError);
+      }
     }
   }
 }

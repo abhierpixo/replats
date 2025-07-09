@@ -98,9 +98,12 @@ export default function AnalysisResults({ resumeId, onPaymentRequired, analyzing
       });
     },
     onError: (error: any) => {
+      console.error('Download error:', error);
       toast({
-        title: "Generation Failed",
-        description: error.message || "Failed to generate improved resume",
+        title: "Generation Failed", 
+        description: error.message?.includes('timeout') 
+          ? "AI service is busy. Please try again in a moment." 
+          : "Failed to generate improved resume. Please try again.",
         variant: "destructive",
       });
     }

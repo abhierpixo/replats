@@ -273,7 +273,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: "Payment required to generate improved resume" });
       }
       
-      const improvedText = await generateImprovedResumeForId(resumeId);
+      // Add timeout for AI generation to prevent 502 errors
+      const timeoutPromise = new Promise((_, reject) => {
+        setTimeout(() => reject(new Error('Request timeout - AI service taking too long')), 25000); // 25 second timeout
+      });
+      
+      const improvedText = await Promise.race([
+        generateImprovedResumeForId(resumeId),
+        timeoutPromise
+      ]) as string;
       
       // Get original resume for filename
       const resume = await storage.getResume(resumeId);
@@ -285,31 +293,50 @@ export async function registerRoutes(app: Express): Promise<Server> {
         res.setHeader('Content-Disposition', `attachment; filename="${baseFilename}-improved.txt"`);
         res.send(improvedText);
       } else {
-        // For PDF and DOCX, return JSON with base64 encoded file data
-        const { generatePdfBuffer, generateDocxBuffer } = await import('./services/fileGenerator');
-        
-        let buffer: Buffer;
-        let mimeType: string;
-        let fileExtension: string;
-        
-        if (format === "pdf") {
-          buffer = await generatePdfBuffer(improvedText);
-          mimeType = 'application/pdf';
-          fileExtension = 'pdf';
-        } else { // docx
-          buffer = await generateDocxBuffer(improvedText);
-          mimeType = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
-          fileExtension = 'docx';
+        // For PDF and DOCX, try binary generation with fallback
+        try {
+          const { generatePdfBuffer, generateDocxBuffer } = await import('./services/fileGenerator');
+          
+          let buffer: Buffer;
+          let mimeType: string;
+          let fileExtension: string;
+          
+          if (format === "pdf") {
+            buffer = await generatePdfBuffer(improvedText);
+            mimeType = 'application/pdf';
+            fileExtension = 'pdf';
+          } else { // docx
+            buffer = await generateDocxBuffer(improvedText);
+            mimeType = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+            fileExtension = 'docx';
+          }
+          
+          res.json({
+            success: true,
+            filename: `${baseFilename}-improved.${fileExtension}`,
+            mimeType,
+            data: buffer.toString('base64'),
+            resumeId,
+            format
+          });
+          
+        } catch (binaryError) {
+          console.error(`Binary generation failed for ${format}:`, binaryError);
+          
+          // Fallback to TXT with clear message
+          res.setHeader('Content-Type', 'application/json');
+          res.json({
+            success: true,
+            fallback: true,
+            originalFormat: format,
+            actualFormat: 'txt',
+            filename: `${baseFilename}-improved.txt`,
+            improvedText,
+            message: `${format.toUpperCase()} generation temporarily unavailable. Providing TXT format instead.`,
+            resumeId,
+            format: 'txt'
+          });
         }
-        
-        res.json({
-          success: true,
-          filename: `${baseFilename}-improved.${fileExtension}`,
-          mimeType,
-          data: buffer.toString('base64'),
-          resumeId,
-          format
-        });
       }
       
     } catch (error: any) {
