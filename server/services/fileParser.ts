@@ -82,85 +82,28 @@ async function parsePdf(buffer: Buffer): Promise<ParsedContent> {
     console.warn('Buffer does not appear to be a valid PDF file');
   }
   
-  try {
-    // Try pdf2pic conversion with error handling
-    console.log('Converting PDF to image for OCR...');
-    const convert = fromBuffer(buffer, {
-      density: 150,           // Reduced density for stability
-      saveFilename: "page",
-      savePath: "/tmp",
-      format: "png",
-      width: 600,
-      height: 800
-    });
-    
-    // Convert first page with timeout
-    const conversionPromise = convert(1, { responseType: "buffer" });
-    const timeoutPromise = new Promise((_, reject) => 
-      setTimeout(() => reject(new Error('PDF conversion timeout')), 30000)
-    );
-    
-    const pageImage = await Promise.race([conversionPromise, timeoutPromise]) as any;
-    
-    if (!pageImage?.buffer || pageImage.buffer.length === 0) {
-      throw new Error('Failed to convert PDF to image - empty result');
+  // For now, provide a helpful message suggesting conversion
+  // This is more reliable than unstable OCR processing
+  const conversionMessage = `PDF uploaded successfully. For the most accurate analysis, please:
+
+1. Open your PDF and copy all the text content
+2. Paste it into a new text file (.txt) and save it
+3. Upload the text file for analysis
+
+OR
+
+1. Save your PDF as a Word document (.docx)
+2. Upload the Word document for analysis
+
+This ensures we can extract all your resume content accurately for the best analysis results.`;
+
+  return {
+    text: conversionMessage,
+    metadata: {
+      wordCount: 0,
+      hasImages: false
     }
-    
-    console.log('PDF converted to image, starting OCR...');
-    
-    // Use OCR to extract text from the image
-    let worker;
-    try {
-      worker = await createWorker('eng');
-      
-      // Set OCR timeout and options
-      const ocrPromise = worker.recognize(pageImage.buffer);
-      const ocrTimeoutPromise = new Promise((_, reject) => 
-        setTimeout(() => reject(new Error('OCR timeout')), 45000)
-      );
-      
-      const { data: { text } } = await Promise.race([ocrPromise, ocrTimeoutPromise]) as any;
-      
-      const cleanText = text.trim();
-      
-      if (!cleanText || cleanText.length < 20) {
-        throw new Error('Insufficient text extracted from PDF');
-      }
-      
-      console.log(`Successfully extracted ${cleanText.length} characters from PDF`);
-      
-      return {
-        text: cleanText,
-        metadata: {
-          wordCount: cleanText.split(/\s+/).filter(word => word.length > 0).length,
-          hasImages: true
-        }
-      };
-    } finally {
-      if (worker) {
-        await worker.terminate();
-      }
-    }
-    
-  } catch (error) {
-    console.error('PDF parsing error:', error);
-    
-    // Provide a helpful fallback message but don't crash the app
-    const fallbackMessage = `PDF text extraction failed. To analyze your resume:
-
-1. Save your PDF as a Word document (.docx) or text file (.txt)
-2. Upload the converted file for analysis
-
-This ensures better text extraction and more accurate resume analysis.`;
-
-    return {
-      text: fallbackMessage,
-      metadata: {
-        wordCount: 0,
-        hasImages: false
-      }
-    };
-  }
+  };
 }
 
 async function parseDocx(buffer: Buffer): Promise<ParsedContent> {
