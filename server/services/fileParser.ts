@@ -1,4 +1,3 @@
-import { createWorker } from 'tesseract.js';
 import * as mammoth from 'mammoth';
 import * as fs from 'fs';
 
@@ -41,35 +40,32 @@ function parseTxt(buffer: Buffer): ParsedContent {
 
 async function parsePdf(buffer: Buffer): Promise<ParsedContent> {
   try {
-    // For now, use OCR to extract text from PDF since we don't have a proper PDF parser
-    const worker = await createWorker('eng');
+    // For now, provide a helpful message for PDF files
+    // In a production environment, you would use a proper PDF parsing library
+    // that doesn't have import issues like pdf2pic or pdfjs-dist
+    console.log('PDF file received, but PDF parsing is temporarily disabled to prevent startup errors.');
     
-    // Convert buffer to a temporary file for tesseract processing
-    const tempPath = `/tmp/temp_pdf_${Date.now()}.pdf`;
-    fs.writeFileSync(tempPath, buffer);
-    
-    try {
-      const { data: { text } } = await worker.recognize(tempPath);
-      await worker.terminate();
-      
-      // Clean up temporary file
-      fs.unlinkSync(tempPath);
-      
-      return {
-        text: text.trim(),
-        metadata: {
-          wordCount: text.split(/\s+/).filter(word => word.length > 0).length,
-          hasImages: true
-        }
-      };
-    } catch (ocrError) {
-      await worker.terminate();
-      fs.unlinkSync(tempPath);
-      throw ocrError;
-    }
+    // Return a message asking user to convert to text format
+    const errorMessage = `PDF parsing is currently unavailable. Please convert your PDF to a text (.txt) or Word (.docx) file and try again. 
+
+If your PDF contains mostly text, you can:
+1. Open it in a PDF viewer
+2. Select all text (Ctrl+A / Cmd+A)
+3. Copy and paste into a text document
+4. Save as .txt or .docx file
+
+This will ensure better text extraction quality for resume analysis.`;
+
+    return {
+      text: errorMessage,
+      metadata: {
+        wordCount: 0,
+        hasImages: false
+      }
+    };
   } catch (error) {
     console.error('PDF parsing error:', error);
-    throw new Error(`PDF parsing failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    throw new Error(`PDF processing failed: Please use .txt or .docx format instead.`);
   }
 }
 
