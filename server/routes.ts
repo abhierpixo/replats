@@ -30,6 +30,11 @@ const upload = multer({
 
 export async function registerRoutes(app: Express): Promise<Server> {
   
+  // Test route
+  app.get("/api/test", (req, res) => {
+    res.json({ message: "API is working", timestamp: new Date().toISOString() });
+  });
+  
   // Upload and analyze resume
   app.post("/api/upload", upload.single('resume'), async (req, res) => {
     try {
@@ -445,21 +450,49 @@ ${analysisResult.recommendations.slice(0, 5).map((rec, i) =>
   });
 
   // Get all available templates
-  app.get("/api/templates", async (req, res) => {
-    try {
-      const templateList = templates.map(template => ({
-        id: template.id,
-        name: template.name,
-        description: template.description,
-        style: template.style,
-        color: template.color
-      }));
-      
-      res.json({ templates: templateList });
-    } catch (error: any) {
-      console.error("Get templates error:", error);
-      res.status(500).json({ message: error.message || "Failed to get templates" });
-    }
+  app.get("/api/templates", (req, res) => {
+    console.log("Templates route hit!");
+    
+    const testTemplates = [
+      {
+        id: 'modern-professional',
+        name: 'Modern Professional',
+        description: 'Clean, contemporary design with accent colors and modern typography',
+        style: 'modern',
+        color: '#2563eb'
+      },
+      {
+        id: 'executive-classic',
+        name: 'Executive Classic',
+        description: 'Traditional professional layout with conservative styling',
+        style: 'classic',
+        color: '#1f2937'
+      },
+      {
+        id: 'creative-designer',
+        name: 'Creative Designer',
+        description: 'Bold, creative layout perfect for design and creative roles',
+        style: 'creative',
+        color: '#ec4899'
+      },
+      {
+        id: 'minimal-clean',
+        name: 'Minimal Clean',
+        description: 'Minimalist design focusing on content and readability',
+        style: 'minimal',
+        color: '#64748b'
+      },
+      {
+        id: 'tech-developer',
+        name: 'Tech Developer',
+        description: 'Code-inspired design perfect for developers and tech roles',
+        style: 'modern',
+        color: '#10b981'
+      }
+    ];
+    
+    console.log("About to send templates:", testTemplates.length);
+    res.json({ templates: testTemplates });
   });
 
   // Select template for a resume
