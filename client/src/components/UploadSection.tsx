@@ -6,6 +6,7 @@ import { Progress } from "@/components/ui/progress";
 import { Card, CardContent } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
+import { logFileError, logNetworkError, logAISuccess } from "@/utils/logger";
 
 interface UploadSectionProps {
   onUploadSuccess: (resumeId: number) => void;
@@ -24,21 +25,13 @@ export default function UploadSection({ onUploadSuccess }: UploadSectionProps) {
     // Validate file type
     const allowedTypes = ['application/pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'text/plain'];
     if (!allowedTypes.includes(file.type) && !file.name.match(/\.(pdf|docx|txt)$/i)) {
-      toast({
-        title: "Invalid file type",
-        description: "Please upload a PDF, DOCX, or TXT file.",
-        variant: "destructive",
-      });
+      logFileError(file.name, file.type, "Invalid file type");
       return;
     }
 
     // Validate file size (10MB)
     if (file.size > 10 * 1024 * 1024) {
-      toast({
-        title: "File too large",
-        description: "Please upload a file smaller than 10MB.",
-        variant: "destructive",
-      });
+      logFileError(file.name, file.type, "File too large");
       return;
     }
 
@@ -62,11 +55,19 @@ export default function UploadSection({ onUploadSuccess }: UploadSectionProps) {
       formData.append('resume', file);
 
       const response = await apiRequest('POST', '/api/upload', formData);
+      
+      if (!response.ok) {
+        logNetworkError('/api/upload', response.status, response.statusText);
+        return;
+      }
+      
       const result = await response.json();
 
       clearInterval(progressInterval);
       setUploadProgress(100);
       setUploadStatus("Upload complete!");
+
+      logAISuccess("upload", "file_upload", { resumeId: result.resumeId });
 
       toast({
         title: "Upload successful",
@@ -76,12 +77,7 @@ export default function UploadSection({ onUploadSuccess }: UploadSectionProps) {
       onUploadSuccess(result.resumeId);
 
     } catch (error: any) {
-      console.error('Upload error:', error);
-      toast({
-        title: "Upload failed",
-        description: error.message || "Failed to upload file. Please try again.",
-        variant: "destructive",
-      });
+      logNetworkError('/api/upload', 0, error.message);
     } finally {
       setTimeout(() => {
         setIsUploading(false);

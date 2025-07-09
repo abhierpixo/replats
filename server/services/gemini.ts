@@ -1,4 +1,5 @@
 import { GoogleGenAI } from "@google/genai";
+import { logAIError, logAISuccess } from "../utils/logger.js";
 
 // This API key is from Gemini Developer API Key, not vertex AI API Key
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || "" });
@@ -97,8 +98,15 @@ export async function analyzeGrammar(text: string): Promise<GrammarAnalysis> {
       throw new Error("Empty response from model");
     }
   } catch (error) {
-    console.error("Grammar analysis failed:", error);
-    return { score: 0, issues: [{ type: "error", message: "Analysis failed", suggestion: "Please try again" }] };
+    const { userMessage } = logAIError("gemini", "grammar", error as Error);
+    return { 
+      score: 0, 
+      issues: [{ 
+        type: "error", 
+        message: userMessage, 
+        suggestion: "Please try again" 
+      }] 
+    };
   }
 }
 
@@ -146,8 +154,15 @@ export async function analyzeFormatting(text: string): Promise<FormattingAnalysi
       throw new Error("Empty response from model");
     }
   } catch (error) {
-    console.error("Formatting analysis failed:", error);
-    return { score: 0, issues: [{ type: "error", message: "Analysis failed", suggestion: "Please try again" }] };
+    const { userMessage } = logAIError("gemini", "formatting", error as Error);
+    return { 
+      score: 0, 
+      issues: [{ 
+        type: "error", 
+        message: userMessage, 
+        suggestion: "Please try again" 
+      }] 
+    };
   }
 }
 
@@ -227,11 +242,11 @@ Provide a score from 0-100, keyword match rate, issues, and job-relevant suggest
       throw new Error("Empty response from model");
     }
   } catch (error) {
-    console.error("ATS analysis failed:", error);
+    const { userMessage } = logAIError("gemini", "ats", error as Error);
     return { 
       score: 0, 
       keywordMatchRate: 0,
-      issues: [{ type: "error", message: "Analysis failed", missingKeywords: [], suggestions: ["Please try again"] }],
+      issues: [{ type: "error", message: userMessage, missingKeywords: [], suggestions: ["Please try again"] }],
       suggestedKeywords: []
     };
   }
@@ -299,8 +314,15 @@ Provide a score from 0-100 and detailed issues with job-relevant suggestions. Re
       throw new Error("Empty response from model");
     }
   } catch (error) {
-    console.error("Career impact analysis failed:", error);
-    return { score: 0, issues: [{ type: "error", message: "Analysis failed", suggestions: ["Please try again"] }] };
+    const { userMessage } = logAIError("gemini", "career", error as Error);
+    return { 
+      score: 0, 
+      issues: [{ 
+        type: "error", 
+        message: userMessage, 
+        suggestions: ["Please try again"] 
+      }] 
+    };
   }
 }
 
@@ -348,8 +370,8 @@ Return ONLY the improved resume text, no explanations or comments.`;
 
     return response.text || originalText;
   } catch (error) {
-    console.error("Error generating improved resume:", error);
-    throw new Error(`Failed to generate improved resume: ${error}`);
+    const { userMessage } = logAIError("gemini", "improve", error as Error);
+    throw new Error(userMessage);
   }
 }
 
