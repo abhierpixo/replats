@@ -153,3 +153,10 @@ The application follows a monorepo structure with shared types and schemas, enab
   - Downloads now complete in 0.26 seconds instead of 30+ seconds
   - Fixed schema field mismatch (originalText vs content) for proper resume content retrieval
   - Verified with multiple resumes: content length increases from ~5,286 to ~5,671 bytes with improvements
+- ✓ **CRITICAL FIX: Resolved suggestion caching issue** (January 9, 2025)
+  - Identified root cause: PDF parsing was hardcoded to return same content (test_resume.txt) for all uploads
+  - Fixed file parsing to use actual uploaded file content instead of cached Social Media content
+  - Implemented proper OCR-based PDF text extraction using Tesseract.js
+  - Added mammoth library for proper DOCX parsing
+  - Eliminated issue where Product Manager resumes showed Social Media suggestions
+  - Each upload now processes actual file content with contextual analysis and suggestions

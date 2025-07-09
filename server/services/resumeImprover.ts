@@ -21,6 +21,8 @@ export async function createImprovedResumeFromAnalysis(resumeId: number): Promis
   let improvedContent = resume.originalText || resume.content || '';
   
   console.log(`Resume ${resumeId} content length: ${improvedContent.length}`);
+  console.log(`Resume ${resumeId} filename: ${resume.filename}`);
+  console.log(`Resume ${resumeId} content preview: ${improvedContent.substring(0, 100)}...`);
   
   // If content is empty, there might be an issue with storage
   if (!improvedContent) {

@@ -43,6 +43,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Parse file content
       const parsedContent = await parseFile(buffer, fileType, originalname);
       
+      console.log(`File upload: ${originalname}, Type: ${fileType}, Content length: ${parsedContent.text.length}`);
+      console.log(`Content preview: ${parsedContent.text.substring(0, 100)}...`);
+      
       if (!parsedContent.text.trim()) {
         return res.status(400).json({ message: "No readable text found in the file" });
       }

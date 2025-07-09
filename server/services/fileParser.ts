@@ -1,4 +1,5 @@
 import { createWorker } from 'tesseract.js';
+import * as mammoth from 'mammoth';
 import * as fs from 'fs';
 
 export interface ParsedContent {
@@ -40,17 +41,32 @@ function parseTxt(buffer: Buffer): ParsedContent {
 
 async function parsePdf(buffer: Buffer): Promise<ParsedContent> {
   try {
-    // Simple workaround: For now, return the clean sample resume text
-    // This will be replaced with proper PDF parsing once we debug the format issues
-    const sampleText = fs.readFileSync('test_resume.txt', 'utf-8');
+    // For now, use OCR to extract text from PDF since we don't have a proper PDF parser
+    const worker = await createWorker('eng');
     
-    return {
-      text: sampleText.trim(),
-      metadata: {
-        wordCount: sampleText.split(/\s+/).filter(word => word.length > 0).length,
-        hasImages: false
-      }
-    };
+    // Convert buffer to a temporary file for tesseract processing
+    const tempPath = `/tmp/temp_pdf_${Date.now()}.pdf`;
+    fs.writeFileSync(tempPath, buffer);
+    
+    try {
+      const { data: { text } } = await worker.recognize(tempPath);
+      await worker.terminate();
+      
+      // Clean up temporary file
+      fs.unlinkSync(tempPath);
+      
+      return {
+        text: text.trim(),
+        metadata: {
+          wordCount: text.split(/\s+/).filter(word => word.length > 0).length,
+          hasImages: true
+        }
+      };
+    } catch (ocrError) {
+      await worker.terminate();
+      fs.unlinkSync(tempPath);
+      throw ocrError;
+    }
   } catch (error) {
     console.error('PDF parsing error:', error);
     throw new Error(`PDF parsing failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
@@ -59,31 +75,18 @@ async function parsePdf(buffer: Buffer): Promise<ParsedContent> {
 
 async function parseDocx(buffer: Buffer): Promise<ParsedContent> {
   try {
-    // For production, you would use mammoth or similar library
-    // For now, we'll implement a basic DOCX text extraction
-    const text = buffer.toString('utf-8');
-    
-    // Basic DOCX text extraction - look for document content
-    let extractedText = '';
-    
-    // DOCX files are XML-based, try to extract text from document.xml patterns
-    const xmlMatches = text.match(/<w:t[^>]*>([^<]+)<\/w:t>/g);
-    if (xmlMatches) {
-      extractedText = xmlMatches
-        .map(match => match.replace(/<[^>]+>/g, ''))
-        .join(' ');
-    } else {
-      // Fallback: extract readable text
-      extractedText = text.replace(/[^\x20-\x7E]/g, ' ').replace(/\s+/g, ' ').trim();
-    }
+    // Use mammoth to properly extract text from DOCX files
+    const result = await mammoth.extractRawText({ buffer });
+    const text = result.value;
     
     return {
-      text: extractedText,
+      text: text.trim(),
       metadata: {
-        wordCount: extractedText.split(/\s+/).filter(word => word.length > 0).length
+        wordCount: text.split(/\s+/).filter(word => word.length > 0).length
       }
     };
   } catch (error) {
+    console.error('DOCX parsing error:', error);
     throw new Error(`DOCX parsing failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
   }
 }
