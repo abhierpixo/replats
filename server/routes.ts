@@ -275,12 +275,42 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const improvedText = await generateImprovedResumeForId(resumeId);
       
-      res.json({ 
-        success: true,
-        improvedText,
-        resumeId,
-        format
-      });
+      // Get original resume for filename
+      const resume = await storage.getResume(resumeId);
+      const baseFilename = resume?.filename?.replace(/\.[^/.]+$/, "") || `resume-${resumeId}`;
+      
+      if (format === "txt") {
+        // For TXT, return as downloadable file
+        res.setHeader('Content-Type', 'text/plain');
+        res.setHeader('Content-Disposition', `attachment; filename="${baseFilename}-improved.txt"`);
+        res.send(improvedText);
+      } else {
+        // For PDF and DOCX, return JSON with base64 encoded file data
+        const { generatePdfBuffer, generateDocxBuffer } = await import('./services/fileGenerator');
+        
+        let buffer: Buffer;
+        let mimeType: string;
+        let fileExtension: string;
+        
+        if (format === "pdf") {
+          buffer = await generatePdfBuffer(improvedText);
+          mimeType = 'application/pdf';
+          fileExtension = 'pdf';
+        } else { // docx
+          buffer = await generateDocxBuffer(improvedText);
+          mimeType = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+          fileExtension = 'docx';
+        }
+        
+        res.json({
+          success: true,
+          filename: `${baseFilename}-improved.${fileExtension}`,
+          mimeType,
+          data: buffer.toString('base64'),
+          resumeId,
+          format
+        });
+      }
       
     } catch (error: any) {
       console.error("Generate improved resume error:", error);

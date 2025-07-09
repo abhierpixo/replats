@@ -57,26 +57,36 @@ export default function AnalysisResults({ resumeId, onPaymentRequired, analyzing
       return response.json();
     },
     onSuccess: (data) => {
-      // Create a downloadable file with appropriate MIME type
-      const mimeTypes = {
-        pdf: 'application/pdf',
-        docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-        txt: 'text/plain'
-      };
+      let blob: Blob;
+      let filename: string;
       
-      const fileExtensions = {
-        pdf: 'pdf',
-        docx: 'docx', 
-        txt: 'txt'
-      };
+      if (selectedFormat === 'txt') {
+        // For TXT, the response is plain text
+        blob = new Blob([data.improvedText || data], { type: 'text/plain' });
+        filename = `improved-resume-${resumeId}.txt`;
+      } else {
+        // For PDF and DOCX, we get base64 data that needs to be converted
+        if (data.data && data.mimeType && data.filename) {
+          // Convert base64 to binary
+          const binaryString = atob(data.data);
+          const bytes = new Uint8Array(binaryString.length);
+          for (let i = 0; i < binaryString.length; i++) {
+            bytes[i] = binaryString.charCodeAt(i);
+          }
+          blob = new Blob([bytes], { type: data.mimeType });
+          filename = data.filename;
+        } else {
+          // Fallback for text format if binary generation fails
+          blob = new Blob([data.improvedText || JSON.stringify(data)], { type: 'text/plain' });
+          filename = `improved-resume-${resumeId}.txt`;
+        }
+      }
       
-      const blob = new Blob([data.improvedText], { 
-        type: mimeTypes[selectedFormat as keyof typeof mimeTypes] || 'text/plain' 
-      });
+      // Create download link
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `improved-resume-${resumeId}.${fileExtensions[selectedFormat as keyof typeof fileExtensions] || 'txt'}`;
+      a.download = filename;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
