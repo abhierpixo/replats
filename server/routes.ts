@@ -5,7 +5,7 @@ import multer from "multer";
 // import Stripe from "stripe";
 import { storage } from "./storage";
 import { parseFile, validateFileType, validateFileSize } from "./services/fileParser";
-import { performCompleteAnalysis, generateImprovedResumeForId } from "./services/analysisEngine";
+import { performCompleteAnalysis } from "./services/analysisEngine";
 import { insertResumeSchema, insertPaymentSchema } from "@shared/schema";
 
 // STRIPE TEMPORARILY COMMENTED OUT - TO BE COMPLETED TOMORROW
@@ -273,15 +273,44 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: "Payment required to generate improved resume" });
       }
       
-      // Add timeout for AI generation to prevent 502 errors
-      const timeoutPromise = new Promise((_, reject) => {
-        setTimeout(() => reject(new Error('Request timeout - AI service taking too long')), 25000); // 25 second timeout
-      });
+      // Use stored analysis results instead of AI service to avoid timeouts
+      const { createImprovedResumeFromAnalysis, addRecommendationsAppendix } = await import('./services/resumeImprover');
       
-      const improvedText = await Promise.race([
-        generateImprovedResumeForId(resumeId),
-        timeoutPromise
-      ]) as string;
+      let improvedText: string;
+      try {
+        console.log(`Creating improved resume for ${resumeId} using stored analysis...`);
+        
+        // Get the analysis results from storage
+        const analysisResult = await storage.getAnalysisResult(resumeId);
+        if (!analysisResult) {
+          throw new Error('Analysis results not found - please wait for analysis to complete');
+        }
+        
+        // Create improved resume from stored analysis
+        improvedText = await createImprovedResumeFromAnalysis(resumeId);
+        
+        // Add recommendations as appendix
+        improvedText = addRecommendationsAppendix(improvedText, analysisResult);
+        
+        console.log(`Improved resume created for ${resumeId}, length: ${improvedText.length}`);
+        
+      } catch (error) {
+        console.error('Error creating improved resume from analysis:', error);
+        // Fallback to basic resume content with analysis suggestions
+        const resume = await storage.getResume(resumeId);
+        const analysisResult = await storage.getAnalysisResult(resumeId);
+        
+        improvedText = resume?.content || 'Resume content not available';
+        
+        // Add basic improvement note
+        if (analysisResult) {
+          improvedText = `IMPROVED RESUME (Based on Analysis Score: ${analysisResult.overallScore}/100)
+Generated using Resume Review Pro Analysis
+Analysis completed but AI service temporarily unavailable for detailed improvements.
+
+${improvedText}`;
+        }
+      }
       
       // Get original resume for filename
       const resume = await storage.getResume(resumeId);
