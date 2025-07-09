@@ -2,6 +2,8 @@ import * as mammoth from 'mammoth';
 import * as fs from 'fs';
 import { createWorker } from 'tesseract.js';
 import { fromBuffer } from 'pdf2pic';
+import PDFParser from 'pdf2json';
+// Remove pdfjs-dist due to ESM compatibility issues - using pdf2json only
 
 export interface ParsedContent {
   text: string;
@@ -82,28 +84,151 @@ async function parsePdf(buffer: Buffer): Promise<ParsedContent> {
     console.warn('Buffer does not appear to be a valid PDF file');
   }
   
-  // For now, provide a helpful message suggesting conversion
-  // This is more reliable than unstable OCR processing
-  const conversionMessage = `PDF uploaded successfully. For the most accurate analysis, please:
+  // Method 1: Try pdf2json first (lightweight and reliable)
+  try {
+    console.log('Attempting PDF text extraction with pdf2json...');
+    const extractedText = await extractTextWithPdf2json(buffer);
+    
+    if (extractedText && extractedText.length > 50) {
+      console.log(`Successfully extracted ${extractedText.length} characters from PDF using pdf2json`);
+      return {
+        text: extractedText,
+        metadata: {
+          wordCount: extractedText.split(/\s+/).filter(word => word.length > 0).length,
+          hasImages: false
+        }
+      };
+    }
+    throw new Error('Insufficient text extracted with pdf2json');
+  } catch (pdf2jsonError) {
+    console.log('pdf2json failed, falling back to OCR:', pdf2jsonError);
+    
+    // Method 2: OCR fallback for image-based PDFs
+      try {
+        console.log('Converting PDF to image for OCR...');
+        const convert = fromBuffer(buffer, {
+          density: 150,
+          saveFilename: "page",
+          savePath: "/tmp",
+          format: "png",
+          width: 600,
+          height: 800
+        });
+        
+        const conversionPromise = convert(1, { responseType: "buffer" });
+        const timeoutPromise = new Promise((_, reject) => 
+          setTimeout(() => reject(new Error('PDF conversion timeout')), 20000)
+        );
+        
+        const pageImage = await Promise.race([conversionPromise, timeoutPromise]) as any;
+        
+        if (!pageImage?.buffer || pageImage.buffer.length === 0) {
+          throw new Error('Failed to convert PDF to image');
+        }
+        
+        console.log('PDF converted to image, starting OCR...');
+        
+        let worker;
+        try {
+          worker = await createWorker('eng');
+          
+          const ocrPromise = worker.recognize(pageImage.buffer);
+          const ocrTimeoutPromise = new Promise((_, reject) => 
+            setTimeout(() => reject(new Error('OCR timeout')), 30000)
+          );
+          
+          const { data: { text } } = await Promise.race([ocrPromise, ocrTimeoutPromise]) as any;
+          
+          const cleanText = text.trim();
+          
+          if (!cleanText || cleanText.length < 20) {
+            throw new Error('Insufficient text extracted from PDF with OCR');
+          }
+          
+          console.log(`Successfully extracted ${cleanText.length} characters from PDF using OCR`);
+          
+          return {
+            text: cleanText,
+            metadata: {
+              wordCount: cleanText.split(/\s+/).filter(word => word.length > 0).length,
+              hasImages: true
+            }
+          };
+        } finally {
+          if (worker) {
+            await worker.terminate();
+          }
+        }
+      } catch (ocrError) {
+        console.error('All PDF parsing methods failed:', { pdf2jsonError, ocrError });
+        
+        // Final fallback message
+        const fallbackMessage = `PDF text extraction failed. For the most accurate analysis:
 
-1. Open your PDF and copy all the text content
-2. Paste it into a new text file (.txt) and save it
-3. Upload the text file for analysis
+1. Copy all text from your PDF and paste into a new text file (.txt)
+2. Upload the text file for analysis
 
 OR
 
-1. Save your PDF as a Word document (.docx)
-2. Upload the Word document for analysis
+1. Save your PDF as a Word document (.docx) 
+2. Upload the Word document
 
-This ensures we can extract all your resume content accurately for the best analysis results.`;
+This ensures we can extract all your resume content for the best analysis.`;
 
-  return {
-    text: conversionMessage,
-    metadata: {
-      wordCount: 0,
-      hasImages: false
+        return {
+          text: fallbackMessage,
+          metadata: {
+            wordCount: 0,
+            hasImages: false
+          }
+        };
+      }
     }
-  };
+  }
+
+// Helper function for pdf2json
+async function extractTextWithPdf2json(buffer: Buffer): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const pdfParser = new PDFParser();
+    
+    pdfParser.on('pdfParser_dataError', (errData: any) => {
+      reject(new Error(`pdf2json error: ${errData.parserError}`));
+    });
+    
+    pdfParser.on('pdfParser_dataReady', (pdfData: any) => {
+      try {
+        let text = '';
+        
+        if (pdfData && pdfData.Pages) {
+          for (const page of pdfData.Pages) {
+            if (page.Texts) {
+              for (const textItem of page.Texts) {
+                if (textItem.R) {
+                  for (const run of textItem.R) {
+                    if (run.T) {
+                      text += decodeURIComponent(run.T) + ' ';
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+        
+        const cleanText = text.trim().replace(/\s+/g, ' ');
+        resolve(cleanText);
+      } catch (error) {
+        reject(error);
+      }
+    });
+    
+    // Set timeout
+    setTimeout(() => {
+      reject(new Error('pdf2json timeout'));
+    }, 15000);
+    
+    pdfParser.parseBuffer(buffer);
+  });
 }
 
 async function parseDocx(buffer: Buffer): Promise<ParsedContent> {
