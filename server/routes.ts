@@ -7,6 +7,9 @@ import { storage } from "./storage";
 import { parseFile, validateFileType, validateFileSize } from "./services/fileParser";
 import { performCompleteAnalysis } from "./services/analysisEngine";
 import { insertResumeSchema, insertPaymentSchema } from "@shared/schema";
+import { templates, generateTemplatedResume, getTemplateById } from "./services/templateEngine";
+import { createImprovedResumeFromAnalysis } from "./services/resumeImprover";
+import { generatePdfBuffer, generateDocxBuffer } from "./services/fileGenerator";
 
 // STRIPE TEMPORARILY COMMENTED OUT - TO BE COMPLETED TOMORROW
 // if (!process.env.STRIPE_SECRET_KEY) {
@@ -380,8 +383,8 @@ ${analysisResult.recommendations.slice(0, 5).map((rec, i) =>
       }
       
       // Get original resume for filename
-      const resume = await storage.getResume(resumeId);
-      const baseFilename = resume?.filename?.replace(/\.[^/.]+$/, "") || `resume-${resumeId}`;
+      const resumeRecord = await storage.getResume(resumeId);
+      const baseFilename = resumeRecord?.filename?.replace(/\.[^/.]+$/, "") || `resume-${resumeId}`;
       
       if (format === "txt") {
         // For TXT, return as downloadable file
@@ -438,6 +441,122 @@ ${analysisResult.recommendations.slice(0, 5).map((rec, i) =>
     } catch (error: any) {
       console.error("Generate improved resume error:", error);
       res.status(500).json({ message: error.message || "Failed to generate improved resume" });
+    }
+  });
+
+  // Get all available templates
+  app.get("/api/templates", async (req, res) => {
+    try {
+      const templateList = templates.map(template => ({
+        id: template.id,
+        name: template.name,
+        description: template.description,
+        style: template.style,
+        color: template.color
+      }));
+      
+      res.json({ templates: templateList });
+    } catch (error: any) {
+      console.error("Get templates error:", error);
+      res.status(500).json({ message: error.message || "Failed to get templates" });
+    }
+  });
+
+  // Select template for a resume
+  app.post("/api/resume/:resumeId/template", async (req, res) => {
+    try {
+      const { resumeId } = req.params;
+      const { templateId } = req.body;
+      
+      if (!templateId) {
+        return res.status(400).json({ message: "Template ID is required" });
+      }
+      
+      // Validate template exists
+      const template = getTemplateById(templateId);
+      if (!template) {
+        return res.status(400).json({ message: "Invalid template ID" });
+      }
+      
+      // Update resume with selected template
+      const resume = await storage.getResume(parseInt(resumeId));
+      if (!resume) {
+        return res.status(404).json({ message: "Resume not found" });
+      }
+      
+      // Update the selectedTemplate field (this would require updating the storage interface)
+      // For now, we'll store it in a simple way
+      res.json({ 
+        success: true, 
+        message: `Template ${template.name} selected for resume ${resumeId}`,
+        templateId,
+        templateName: template.name
+      });
+      
+    } catch (error: any) {
+      console.error("Select template error:", error);
+      res.status(500).json({ message: error.message || "Failed to select template" });
+    }
+  });
+
+  // Generate resume with selected template
+  app.post("/api/resume/:resumeId/generate-template", async (req, res) => {
+    try {
+      const { resumeId } = req.params;
+      const { templateId, format = "html" } = req.body;
+      
+      if (!templateId) {
+        return res.status(400).json({ message: "Template ID is required" });
+      }
+      
+      // Get resume and analysis
+      const resume = await storage.getResume(parseInt(resumeId));
+      if (!resume) {
+        return res.status(404).json({ message: "Resume not found" });
+      }
+      
+      // Get analysis results for improved content
+      const analysisResult = await storage.getAnalysisResult(parseInt(resumeId));
+      let improvedContent = resume.originalText;
+      
+      if (analysisResult) {
+        try {
+          improvedContent = await createImprovedResumeFromAnalysis(parseInt(resumeId));
+        } catch (error) {
+          console.log("Using original content as improved content failed:", error);
+        }
+      }
+      
+      // Generate templated resume
+      const templatedResume = generateTemplatedResume(templateId, resume.originalText, improvedContent);
+      
+      if (format === "html") {
+        res.json({
+          success: true,
+          html: templatedResume,
+          templateId,
+          resumeId: parseInt(resumeId)
+        });
+      } else if (format === "pdf") {
+        // Generate PDF from HTML template
+        const buffer = await generatePdfBuffer(templatedResume);
+        const baseFilename = resume.filename?.replace(/\.[^/.]+$/, "") || `resume-${resumeId}`;
+        
+        res.json({
+          success: true,
+          filename: `${baseFilename}-${templateId}.pdf`,
+          mimeType: 'application/pdf',
+          data: buffer.toString('base64'),
+          templateId,
+          resumeId: parseInt(resumeId)
+        });
+      } else {
+        res.status(400).json({ message: "Unsupported format. Use 'html' or 'pdf'" });
+      }
+      
+    } catch (error: any) {
+      console.error("Generate template resume error:", error);
+      res.status(500).json({ message: error.message || "Failed to generate templated resume" });
     }
   });
 

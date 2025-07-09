@@ -71,16 +71,16 @@ export async function performCompleteAnalysis(
     const analysisResult: InsertAnalysisResult = {
       resumeId,
       overallScore,
-      grammarScore: grammarAnalysis.score,
-      formattingScore: formattingAnalysis.score,
-      atsScore: atsAnalysis.score,
-      careerImpactScore: careerImpactAnalysis.score,
+      grammarScore: Math.round(grammarAnalysis.score),
+      formattingScore: Math.round(formattingAnalysis.score),
+      atsScore: Math.round(atsAnalysis.score),
+      careerImpactScore: Math.round(careerImpactAnalysis.score),
       grammarIssues: grammarAnalysis.issues,
       formattingIssues: formattingAnalysis.issues,
       atsIssues: atsAnalysis.issues,
       careerImpactIssues: careerImpactAnalysis.issues,
       recommendations: recommendations.recommendations,
-      keywordMatchRate: atsAnalysis.keywordMatchRate,
+      keywordMatchRate: Math.round(atsAnalysis.keywordMatchRate),
       suggestedKeywords: atsAnalysis.suggestedKeywords,
     };
     

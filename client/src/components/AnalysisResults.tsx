@@ -25,6 +25,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import TemplateSelector from "./TemplateSelector";
 
 interface AnalysisResultsProps {
   resumeId: number;
@@ -607,6 +609,30 @@ export default function AnalysisResults({ resumeId, onPaymentRequired, analyzing
                   </CardContent>
                 </Card>
               )}
+
+              {/* Template Selection Section */}
+              <div className="mt-12">
+                <div className="text-center mb-8">
+                  <div className="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-br from-purple-500 to-pink-500 rounded-2xl mb-4">
+                    <Palette className="w-8 h-8 text-white" />
+                  </div>
+                  <h3 className="text-2xl font-bold text-gray-900 mb-2">Professional Resume Templates</h3>
+                  <p className="text-gray-600 max-w-2xl mx-auto">
+                    Apply your improved content to professional templates designed to pass ATS systems and impress hiring managers.
+                  </p>
+                </div>
+
+                <TemplateSelector 
+                  resumeId={resumeId}
+                  onTemplateGenerated={(html, templateId) => {
+                    setSelectedTemplate(templateId);
+                    toast({
+                      title: "Template Applied!",
+                      description: "Your resume has been formatted with the selected template.",
+                    });
+                  }}
+                />
+              </div>
             </div>
           )}
         </CardContent>
