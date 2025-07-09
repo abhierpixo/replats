@@ -152,13 +152,26 @@ export async function analyzeFormatting(text: string): Promise<FormattingAnalysi
 }
 
 export async function analyzeATS(text: string, targetKeywords?: string[]): Promise<ATSAnalysis> {
-  const keywords = targetKeywords || [
-    "JavaScript", "React", "Node.js", "Python", "AWS", "Docker", "Git", "Agile", "Scrum", "DevOps", "CI/CD", 
-    "TypeScript", "SQL", "NoSQL", "REST API", "GraphQL", "Microservices", "Cloud", "Kubernetes", "Jenkins"
-  ];
-
   try {
-    const systemPrompt = `You are an ATS (Applicant Tracking System) compatibility expert. Analyze the resume text for keyword optimization, ATS-friendly formatting, and industry-relevant terms. Check against these keywords: ${keywords.join(", ")}. Calculate keyword match rate as percentage. Provide a score from 0-100, keyword match rate, issues, and suggested keywords. Respond with JSON in this format: 
+    const systemPrompt = `You are an ATS (Applicant Tracking System) compatibility expert. 
+
+IMPORTANT: First analyze the resume to identify the candidate's job field/industry (e.g., Product Manager, Marketing, Sales, Engineering, Finance, etc.), then provide keywords ONLY relevant to that specific field.
+
+Your analysis should:
+1. Identify the job role/industry from the resume content
+2. Suggest keywords specific to that field/role 
+3. Calculate keyword match rate based on industry-relevant terms already present
+4. Provide ATS optimization suggestions specific to their career field
+
+DO NOT suggest generic tech keywords unless the resume is clearly for a technical role.
+
+Examples:
+- Product Manager resume → product strategy, roadmapping, user research, stakeholder management, OKRs, A/B testing
+- Marketing resume → SEO, content marketing, lead generation, campaign management, analytics, brand management  
+- Sales resume → pipeline management, CRM, lead qualification, revenue growth, client relationship management
+- Finance resume → financial analysis, budgeting, forecasting, compliance, risk management, Excel modeling
+
+Provide a score from 0-100, keyword match rate, issues, and job-relevant suggested keywords. Respond with JSON in this format: 
 {'score': number, 'keywordMatchRate': number, 'issues': [{'type': string, 'message': string, 'missingKeywords': [string], 'suggestions': [string]}], 'suggestedKeywords': [string]}`;
 
     const response = await ai.models.generateContent({
@@ -226,7 +239,22 @@ export async function analyzeATS(text: string, targetKeywords?: string[]): Promi
 
 export async function analyzeCareerImpact(text: string): Promise<CareerImpactAnalysis> {
   try {
-    const systemPrompt = `You are a career coach and resume expert. Analyze the resume text for career impact, achievement descriptions, quantifiable results, and professional growth demonstration. Look for strong action verbs, specific accomplishments, and measurable outcomes. Provide a score from 0-100 and detailed feedback. Respond with JSON in this format: 
+    const systemPrompt = `You are a career development expert. Analyze the resume for career impact and achievement effectiveness in the context of the candidate's specific industry and role.
+
+First identify the candidate's job field/industry from the resume, then evaluate:
+1. Quantified accomplishments relevant to their field
+2. Leadership examples appropriate to their role level  
+3. Career progression within their industry
+4. Value-added contributions specific to their profession
+5. Industry-specific metrics and KPIs
+
+Provide field-specific suggestions for improvement. For example:
+- Product Managers: user engagement metrics, feature adoption rates, revenue impact
+- Sales: quota achievement, pipeline growth, client retention rates
+- Marketing: conversion rates, lead generation, campaign ROI
+- Engineering: performance improvements, system scalability, code quality metrics
+
+Provide a score from 0-100 and detailed issues with job-relevant suggestions. Respond with JSON in this format: 
 {'score': number, 'issues': [{'type': string, 'message': string, 'suggestions': [string]}]}`;
 
     const response = await ai.models.generateContent({
