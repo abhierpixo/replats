@@ -14,6 +14,8 @@ process.on('unhandledRejection', (reason, promise) => {
 });
 
 const app = express();
+
+
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 
@@ -48,12 +50,6 @@ app.use((req, res, next) => {
 });
 
 (async () => {
-  // Add test route before registerRoutes to debug
-  app.get("/api/debug", (req, res) => {
-    console.log("Debug route hit directly!");
-    res.json({ message: "Debug route working", timestamp: new Date().toISOString() });
-  });
-
   const server = await registerRoutes(app);
 
   app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
